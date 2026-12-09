@@ -1,0 +1,214 @@
+import { gradeFor, type StudentResult } from "@/lib/sheet";
+import { arabicSubject } from "@/lib/subjects";
+
+const TERM_AR: Record<string, string> = {
+  first: "امتحان الفترة الأولى",
+  second: "امتحان الفترة الثانية",
+  third: "امتحان الفترة الثالثة",
+};
+
+function termArabic(term: string): string {
+  const key = term.trim().toLowerCase();
+  const match = Object.keys(TERM_AR).find((t) => key.startsWith(t));
+  return match ? TERM_AR[match] : "امتحان الفصل الدراسي";
+}
+
+/** "SS 2 A" → "SS", "JSS 1 B" → "JSS". */
+function classStage(className: string): { en: string; ar: string } {
+  const isJunior = /^jss/i.test(className.trim());
+  return {
+    en: isJunior ? "JSS" : "SS",
+    ar: isJunior ? "المرحلة الإعدادية" : "المرحلة الثانوية",
+  };
+}
+
+export default function ResultSlip({ result }: { result: StudentResult }) {
+  const hasSplit = result.subjects.some((s) => s.ca !== null || s.exam !== null);
+  const lowest = Math.min(...result.subjects.map((s) => s.total));
+  const stage = classStage(result.className);
+
+  return (
+    <article className="slip">
+      <header className="slip-head">
+        <img
+          className="slip-logo"
+          src="/logo.webp"
+          alt="Darul Ma'rifah Academy crest"
+          width={92}
+          height={92}
+        />
+        <div className="slip-titles">
+          <p className="ar slip-ar-name">أكاديمية دار المعرفة القرآنية</p>
+          <h3>DARU&apos;L-MA&apos;RIFAH ACADEMY</h3>
+          <p className="slip-address">
+            Abiola Ajani Street, Mountain View Estate, Sobi Road, Ilorin
+          </p>
+          <p className="slip-exam">
+            <span className="stage">{stage.en} CLASS</span>
+            <span className="sep">—</span>
+            <span className="ar">{termArabic(result.term)}</span>
+            <span className="sep">|</span>
+            <span>{result.term} Examination</span>
+            <span className="sep">|</span>
+            <span className="ar">{stage.ar}</span>
+          </p>
+        </div>
+        <div className="slip-badge">
+          Session · العام الدراسي
+          <strong>{result.session}</strong>
+        </div>
+      </header>
+
+      <div className="slip-titles-row">
+        <span className="doc-title">Student Result Sheet</span>
+        <span className="ar doc-title-ar">كشف نتيجة الطالب</span>
+      </div>
+
+      <div className="meta-grid">
+        <div className="meta-item">
+          <span className="label">Student / اسم الطالب</span>
+          <span className="value">{result.name}</span>
+        </div>
+        <div className="meta-item">
+          <span className="label">Admission no. / رقم القيد</span>
+          <span className="value">{result.admissionNo}</span>
+        </div>
+        <div className="meta-item">
+          <span className="label">Class / الصف</span>
+          <span className="value">{result.className}</span>
+        </div>
+        <div className="meta-item">
+          <span className="label">Term / الفصل الدراسي</span>
+          <span className="value">{result.term}</span>
+        </div>
+      </div>
+
+      <table className="marks">
+        <thead>
+          <tr>
+            <th>
+              Subject <span className="ar th-ar">المادة</span>
+            </th>
+            {hasSplit && (
+              <th className="num">
+                CA (40) <span className="ar th-ar">أعمال السنة</span>
+              </th>
+            )}
+            {hasSplit && (
+              <th className="num">
+                Exam (60) <span className="ar th-ar">الامتحان</span>
+              </th>
+            )}
+            <th className="num">
+              Total (100) <span className="ar th-ar">المجموع</span>
+            </th>
+            <th className="num">
+              Grade <span className="ar th-ar">التقدير</span>
+            </th>
+            <th>
+              Remark <span className="ar th-ar">الملاحظة</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {result.subjects.map((subject) => {
+            const graded = gradeFor(subject.total);
+            const arabic = arabicSubject(subject.subject);
+            return (
+              <tr key={subject.subject}>
+                <td>
+                  <span className="subj-en">{subject.subject}</span>
+                  {arabic && <span className="ar subj-ar">{arabic}</span>}
+                </td>
+                {hasSplit && (
+                  <td className="num">{subject.ca === null ? "—" : subject.ca}</td>
+                )}
+                {hasSplit && (
+                  <td className="num">{subject.exam === null ? "—" : subject.exam}</td>
+                )}
+                <td className="num">
+                  <strong>{subject.total}</strong>
+                </td>
+                <td className="num">
+                  <span className={`grade-pill${subject.total === lowest ? " low" : ""}`}>
+                    {graded.grade}
+                  </span>
+                </td>
+                <td>
+                  {graded.remark}
+                  <span className="ar subj-ar">{graded.remarkAr}</span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colSpan={hasSplit ? 3 : 1}>
+              Grand total <span className="ar">المجموع الكلي</span>
+            </td>
+            <td className="num">{result.total}</td>
+            <td className="num">{result.grade}</td>
+            <td>
+              {result.remark}
+              <span className="ar subj-ar">{result.remarkAr}</span>
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <div className="summary">
+        <div className="box">
+          <div className="k">Subjects offered · عدد المواد</div>
+          <div className="v">{result.subjects.length}</div>
+        </div>
+        <div className="box">
+          <div className="k">Total score · مجموع الدرجات</div>
+          <div className="v">{result.total}</div>
+        </div>
+        <div className="box">
+          <div className="k">Average · المتوسط</div>
+          <div className="v">{result.average.toFixed(2)}%</div>
+        </div>
+        <div className="box">
+          <div className="k">Overall grade · التقدير العام</div>
+          <div className="v">{result.grade}</div>
+        </div>
+      </div>
+
+      <div className="remarks">
+        <div>
+          <div className="k">Class teacher&apos;s remark · ملاحظة المعلم</div>
+          <p>{result.teacherRemark}</p>
+          <p className="ar remark-ar">{result.teacherRemarkAr}</p>
+        </div>
+        <div>
+          <div className="k">Principal&apos;s remark · ملاحظة المدير</div>
+          <p>{result.principalRemark}</p>
+          <p className="ar remark-ar">{result.principalRemarkAr}</p>
+        </div>
+      </div>
+
+      <p className="slip-motto">
+        <span className="ar">التميز الأكاديمي والمستوى الأخلاقي</span> · Academic Excellence
+        and Moral Standard
+      </p>
+
+      <div className="signatures">
+        <div>Class Teacher · المعلم</div>
+        <div>Principal · المدير</div>
+        <div>School Stamp · ختم المدرسة</div>
+      </div>
+
+      <p className="slip-foot">
+        Generated from the school records on{" "}
+        {new Date().toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "long",
+          year: "numeric",
+        })}{" "}
+        · تم الإنشاء من سجلات المدرسة · Darul Ma&apos;rifah Academy
+      </p>
+    </article>
+  );
+}
