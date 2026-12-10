@@ -333,6 +333,7 @@ body {
   color: var(--deep-2);
   font-size: 1.1rem;
   line-height: 1.7;
+  text-align: left;
 }
 
 .slip-titles .sub {
@@ -378,7 +379,7 @@ body {
 
 .slip-badge {
   flex: 0 0 auto;
-  text-align: right;
+  text-align: left;
   font-size: 0.66rem;
   letter-spacing: 1.1px;
   text-transform: uppercase;
