@@ -195,7 +195,9 @@ export function rowsToResults(csv: string): TokenStudentResult[] {
 
   const at = (raw: string[], field: string): string => {
     const index = metaIndex.get(field);
-    return index === undefined ? "" : (raw[index] ?? "").trim();
+    const value = index === undefined ? "" : (raw[index] ?? "").trim();
+    // A broken sheet formula shows up as "#ERROR!" / "#REF!"; use the fallback text then.
+    return /^#/.test(value) ? "" : value;
   };
 
   const results: TokenStudentResult[] = [];
@@ -209,7 +211,10 @@ export function rowsToResults(csv: string): TokenStudentResult[] {
       const exam = parts.exam ? toNumber(raw[parts.exam.index] ?? "") : null;
       let total = parts.total ? toNumber(raw[parts.total.index] ?? "") : null;
       if (total === null) {
-        if (ca === null && exam === null) continue;
+        // A subject with no CA and no exam mark is not offered, so leave it out.
+        const emptyCa = ca === null || ca === 0;
+        const emptyExam = exam === null || exam === 0;
+        if (emptyCa && emptyExam) continue;
         total = (ca ?? 0) + (exam ?? 0);
       }
       subjects.push({ subject, ca, exam, total });

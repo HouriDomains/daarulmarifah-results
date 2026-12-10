@@ -116,25 +116,29 @@ export default function ResultSlip({ result }: { result: StudentResult }) {
             const arabic = arabicSubject(subject.subject);
             return (
               <tr key={subject.subject}>
-                <td>
+                <td className="c-subj">
                   <span className="subj-en">{subject.subject}</span>
                   {arabic && <span className="ar subj-ar">{arabic}</span>}
                 </td>
                 {hasSplit && (
-                  <td className="num">{subject.ca === null ? "—" : subject.ca}</td>
+                  <td className="num c-ca" data-label="CA">
+                    {subject.ca === null ? "—" : subject.ca}
+                  </td>
                 )}
                 {hasSplit && (
-                  <td className="num">{subject.exam === null ? "—" : subject.exam}</td>
+                  <td className="num c-exam" data-label="Exam">
+                    {subject.exam === null ? "—" : subject.exam}
+                  </td>
                 )}
-                <td className="num">
+                <td className="num c-total" data-label="Total">
                   <strong>{subject.total}</strong>
                 </td>
-                <td className="num">
+                <td className="num c-grade" data-label="Grade">
                   <span className={`grade-pill${subject.total === lowest ? " low" : ""}`}>
                     {graded.grade}
                   </span>
                 </td>
-                <td>
+                <td className="c-remark">
                   {graded.remark}
                   <span className="ar subj-ar">{graded.remarkAr}</span>
                 </td>
@@ -144,12 +148,16 @@ export default function ResultSlip({ result }: { result: StudentResult }) {
         </tbody>
         <tfoot>
           <tr>
-            <td colSpan={hasSplit ? 3 : 1}>
+            <td colSpan={hasSplit ? 3 : 1} className="c-subj">
               Grand total <span className="ar">المجموع الكلي</span>
             </td>
-            <td className="num">{result.total}</td>
-            <td className="num">{result.grade}</td>
-            <td>
+            <td className="num c-total" data-label="Total">
+              {result.total}
+            </td>
+            <td className="num c-grade" data-label="Grade">
+              {result.grade}
+            </td>
+            <td className="c-remark">
               {result.remark}
               <span className="ar subj-ar">{result.remarkAr}</span>
             </td>

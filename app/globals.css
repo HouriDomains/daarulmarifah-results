@@ -643,7 +643,7 @@ tfoot td .ar {
 @media print {
   @page {
     size: A4;
-    margin: 12mm;
+    margin: 8mm 10mm;
   }
 
   body {
@@ -678,8 +678,155 @@ tfoot td .ar {
     display: none;
   }
 
+  .slip-head {
+    gap: 10px;
+    padding-bottom: 6px;
+  }
+
+  .slip-logo {
+    width: 54px;
+    height: 54px;
+  }
+
+  .slip-titles h3 {
+    font-size: 0.92rem;
+  }
+
+  .slip-ar-name {
+    font-size: 0.85rem;
+    line-height: 1.4;
+    margin-bottom: 0;
+  }
+
+  .slip-address,
+  .slip-exam,
+  .slip-badge {
+    font-size: 0.55rem;
+  }
+
+  .slip-badge strong {
+    font-size: 0.7rem;
+  }
+
+  .slip-titles-row {
+    margin-top: 4px;
+    padding: 3px 8px;
+  }
+
+  .meta-grid {
+    padding: 6px 0 7px;
+    gap: 4px 14px;
+  }
+
+  .meta-item .label {
+    font-size: 0.5rem;
+    margin-bottom: 0;
+  }
+
+  .meta-item .value {
+    font-size: 0.76rem;
+  }
+
   table.marks {
+    margin-top: 8px;
+    font-size: 0.68rem;
     page-break-inside: avoid;
+  }
+
+  table.marks th {
+    padding: 5px 6px;
+    font-size: 0.56rem;
+    letter-spacing: 0.6px;
+  }
+
+  .th-ar {
+    display: inline;
+    font-size: 0.66rem;
+    margin-left: 3px;
+  }
+
+  table.marks td {
+    padding: 3px 6px;
+    line-height: 1.3;
+  }
+
+  .subj-en {
+    display: inline;
+  }
+
+  .subj-ar {
+    display: inline;
+    font-size: 0.9em;
+    margin-top: 0;
+    line-height: 1.2;
+    margin-left: 4px;
+  }
+
+  .grade-pill {
+    min-width: 0;
+    padding: 0 4px;
+    font-size: 0.55rem;
+  }
+
+  .summary {
+    margin-top: 6px;
+    gap: 6px;
+  }
+
+  .summary .box {
+    padding: 4px 8px;
+  }
+
+  .summary .box .k {
+    font-size: 0.55rem;
+    line-height: 1.35;
+  }
+
+  .summary .box .v {
+    font-size: 1rem;
+    margin-top: 1px;
+  }
+
+  .remarks {
+    margin-top: 6px;
+    gap: 14px;
+  }
+
+  .remarks > div {
+    padding-top: 4px;
+  }
+
+  .remarks .k {
+    font-size: 0.48rem;
+    margin-bottom: 2px;
+  }
+
+  .remarks p {
+    font-size: 0.68rem;
+    line-height: 1.4;
+  }
+
+  .remarks p.remark-ar {
+    font-size: 0.76rem;
+    line-height: 1.55;
+    margin-top: 2px;
+  }
+
+  .slip-motto {
+    margin-top: 5px;
+    padding-top: 4px;
+    font-size: 0.58rem;
+  }
+
+  .signatures {
+    margin-top: 16px;
+    font-size: 0.64rem;
+  }
+
+  .slip-foot {
+    margin-top: 4px;
+    font-size: 0.5rem;
+    line-height: 1.4;
   }
 
   .slip-head,
@@ -691,12 +838,47 @@ tfoot td .ar {
 }
 
 @media (max-width: 620px) {
+  .page {
+    padding: 0 14px;
+    overflow-x: hidden;
+  }
+
+  .result-page {
+    padding-top: 22px;
+    padding-bottom: 48px;
+  }
+
+  .actions {
+    justify-content: stretch;
+  }
+
+  .actions .btn {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+
   .slip {
-    padding: 24px 18px;
+    padding: 22px 16px 20px;
   }
 
   .slip-head {
     flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .slip-logo {
+    width: 64px;
+    height: 64px;
+  }
+
+  .slip-titles h3 {
+    font-size: 1.02rem;
+    letter-spacing: 0.2px;
+  }
+
+  .slip-ar-name {
+    font-size: 0.98rem;
+    line-height: 1.5;
   }
 
   .slip-badge {
@@ -704,9 +886,9 @@ tfoot td .ar {
     flex-basis: 100%;
   }
 
-  .slip-logo {
-    width: 72px;
-    height: 72px;
+  .meta-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 14px;
   }
 
   .remarks {
@@ -716,5 +898,73 @@ tfoot td .ar {
   .signatures {
     flex-direction: column;
     gap: 18px;
+  }
+
+  /* Each subject becomes a small stacked card so nothing is cut off or squashed. */
+  table.marks,
+  table.marks tbody,
+  table.marks tfoot {
+    display: block;
+  }
+
+  table.marks thead {
+    display: none;
+  }
+
+  table.marks tbody tr,
+  table.marks tfoot tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 14px;
+    padding: 9px 2px;
+    border-bottom: 1px solid #ece8dc;
+  }
+
+  table.marks td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  table.marks td.c-subj {
+    flex: 1 1 100%;
+    font-weight: 600;
+  }
+
+  table.marks td.c-subj .subj-ar {
+    display: inline;
+    margin-left: 6px;
+    font-size: 0.82rem;
+  }
+
+  table.marks td.num {
+    text-align: left;
+    min-width: 42px;
+  }
+
+  table.marks td.num::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.54rem;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: #85938b;
+  }
+
+  table.marks td.c-remark {
+    flex: 1 1 100%;
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+  }
+
+  table.marks td.c-remark .subj-ar {
+    display: inline;
+    margin-left: 4px;
+    margin-top: 0;
+  }
+
+  table.marks tfoot tr {
+    background: #f2eee1;
   }
 }
