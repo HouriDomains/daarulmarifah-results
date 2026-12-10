@@ -54,7 +54,7 @@ export default async function ResultPage({
 
   return (
     <main className="page result-page">
-      <PrintControls />
+      <PrintControls name={result.name} admissionNo={result.admissionNo} />
       <ResultSlip result={result} />
     </main>
   );
