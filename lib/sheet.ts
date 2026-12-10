@@ -217,6 +217,9 @@ export function rowsToResults(csv: string): TokenStudentResult[] {
         if (emptyCa && emptyExam) continue;
         total = (ca ?? 0) + (exam ?? 0);
       }
+      // A subject is marked out of 100 (CA 40 + Exam 60). Marks typed above that
+      // limit are cut here, so no subject and no average can pass 100%.
+      total = Math.min(total, 100);
       subjects.push({ subject, ca, exam, total });
     }
 
