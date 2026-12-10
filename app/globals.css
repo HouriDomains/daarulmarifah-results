@@ -379,6 +379,7 @@ body {
 
 .slip-badge {
   flex: 0 0 auto;
+  align-self: flex-end;
   text-align: left;
   font-size: 0.66rem;
   letter-spacing: 1.1px;
