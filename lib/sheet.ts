@@ -14,6 +14,8 @@ export type StudentResult = {
   session: string;
   term: string;
   subjects: SubjectScore[];
+  schoolOpened: number | null;
+  timesPresent: number | null;
   total: number;
   average: number;
   grade: string;
@@ -43,6 +45,22 @@ const META_KEYS: Record<string, string[]> = {
   className: ["class", "classname", "level", "form"],
   session: ["session", "academicsession", "year"],
   term: ["term", "semester", "period"],
+  schoolOpened: [
+    "schoolopened",
+    "numberoftimesschoolopened",
+    "timeschoolopened",
+    "schoolopendays",
+    "daysschoolopened",
+    "termdays",
+  ],
+  timesPresent: [
+    "timespresent",
+    "numberoftimespresent",
+    "numberoftimesattended",
+    "timesattended",
+    "dayspresent",
+    "attendance",
+  ],
   teacherRemark: ["teacherremark", "formteacherremark", "remark"],
   teacherRemarkAr: ["teacherremarkar", "remarkar"],
   principalRemark: ["principalremark", "headteacherremark", "headremark"],
@@ -238,6 +256,8 @@ export function rowsToResults(csv: string): TokenStudentResult[] {
       session: at(raw, "session") || "—",
       term: at(raw, "term") || "—",
       subjects,
+      schoolOpened: toNumber(at(raw, "schoolOpened")),
+      timesPresent: toNumber(at(raw, "timesPresent")),
       total: Math.round(sum * 100) / 100,
       average,
       grade: overall.grade,
