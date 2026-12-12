@@ -182,6 +182,9 @@ export default function ResultSlip({ result }: { result: StudentResult }) {
           <div className="k">Overall grade · التقدير العام</div>
           <div className="v">{result.grade}</div>
         </div>
+      </div>
+
+      <div className="summary summary-attendance">
         <div className="box">
           <div className="k">School opened · مرات فتح المدرسة</div>
           <div className="v">{result.schoolOpened === null ? "—" : result.schoolOpened}</div>
