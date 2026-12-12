@@ -22,6 +22,13 @@ function classStage(className: string): { en: string; ar: string } {
   };
 }
 
+/** Times present ÷ times school opened, as a percent. Null when unknowable. */
+function attendancePercent(opened: number | null, present: number | null): string {
+  if (opened === null || present === null || opened <= 0) return "—";
+  const pct = Math.min((present / opened) * 100, 100);
+  return `${pct.toFixed(2)}%`;
+}
+
 export default function ResultSlip({ result }: { result: StudentResult }) {
   const hasSplit = result.subjects.some((s) => s.ca !== null || s.exam !== null);
   const lowest = Math.min(...result.subjects.map((s) => s.total));
@@ -192,6 +199,12 @@ export default function ResultSlip({ result }: { result: StudentResult }) {
         <div className="box">
           <div className="k">Times present · مرات الحضور</div>
           <div className="v">{result.timesPresent === null ? "—" : result.timesPresent}</div>
+        </div>
+        <div className="box">
+          <div className="k">Attendance · نسبة الحضور</div>
+          <div className="v">
+            {attendancePercent(result.schoolOpened, result.timesPresent)}
+          </div>
         </div>
       </div>
 
