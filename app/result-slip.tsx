@@ -14,13 +14,29 @@ function termArabic(term: string): string {
 }
 
 /** "SS 2 A" → "SS", "JSS 1 B" → "JSS". */
-function classStage(className: string): { en: string; ar: string } {
-  const isJunior = /^jss/i.test(className.trim());
+function classStage(className?: string | null): { en: string; ar: string } {
+  const normalized = (className ?? "").trim();
+
+  if (/^(?:kg|nursery|nur|primary|pri|pry)(?:\s|\d|$)/i.test(normalized)) {
+    return {
+      en: "Primary",
+      ar: "المرحلة الحصان و الابتدائية",
+    };
+  }
+
+  if (/^jss(?:\s|\d|$)/i.test(normalized)) {
+    return {
+      en: "JSS",
+      ar: "المرحلة الإعدادية",
+    };
+  }
+
   return {
-    en: isJunior ? "JSS" : "SS",
-    ar: isJunior ? "المرحلة الإعدادية" : "المرحلة الثانوية",
+    en: "SS",
+    ar: "المرحلة الثانوية",
   };
 }
+
 
 /** Times present ÷ times school opened, as a percent. Null when unknowable. */
 function attendancePercent(opened: number | null, present: number | null): string {
