@@ -19,7 +19,7 @@ function classStage(className?: string | null): { en: string; ar: string } {
 
   if (/^(?:kg|nursery|nur|primary|pri|pry)(?:\s|\d|$)/i.test(normalized)) {
     return {
-      en: "Primary",
+      en: "Nursery & Primary",
       ar: "المرحلة الحضان و الابتدائية",
     };
   }
