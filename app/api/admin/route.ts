@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import { getSession, hashPassword } from "@/lib/auth";
+import { getSession, hashPassword, safeEqual, verifyPassword } from "@/lib/auth";
 import { redirectTo } from "@/lib/http";
 import {
   BridgeError,
@@ -127,7 +127,6 @@ export async function POST(request: Request) {
       case "teacher.update": {
         const id = String(form.get("teacherId") ?? "");
         const name = String(form.get("name") ?? "").trim();
-        const password = String(form.get("password") ?? "");
         const classes = form
           .getAll("classes")
           .map(String)
@@ -136,14 +135,40 @@ export async function POST(request: Request) {
         if (!teacher) return back("teachers", "error", "teacher-missing");
         if (!name) return back("teachers", "error", "teacher-name");
         if (classes.length === 0) return back("teachers", "error", "teacher-classes");
-        if (password && password.length < 6) {
-          return back("teachers", "error", "teacher-password");
-        }
         teacher.name = name;
         teacher.classes = classes;
-        if (password) teacher.password = hashPassword(password);
         await saveConfig(config);
         return back("teachers", "saved", "teacher-saved");
+      }
+
+      case "teacher.password": {
+        const id = String(form.get("teacherId") ?? "");
+        const password = String(form.get("password") ?? "");
+        const confirm = String(form.get("confirm") ?? "");
+        const teacher = config.teachers.find((t) => t.id === id);
+        if (!teacher) return back("teachers", "error", "teacher-missing");
+        if (password.length < 6) return back("teachers", "error", "teacher-password");
+        if (password !== confirm) return back("teachers", "error", "password-mismatch");
+        teacher.password = hashPassword(password);
+        await saveConfig(config);
+        return back("teachers", "saved", "teacher-password-reset");
+      }
+
+      case "admin.password": {
+        const current = String(form.get("current") ?? "");
+        const password = String(form.get("password") ?? "");
+        const confirm = String(form.get("confirm") ?? "");
+        const saved = config.adminPassword;
+        const envPassword = process.env.ADMIN_PASSWORD ?? "";
+        const ok = saved
+          ? verifyPassword(current, saved)
+          : Boolean(envPassword) && safeEqual(current, envPassword);
+        if (!ok) return back("settings", "error", "admin-current");
+        if (password.length < 6) return back("settings", "error", "admin-password");
+        if (password !== confirm) return back("settings", "error", "password-mismatch");
+        config.adminPassword = hashPassword(password);
+        await saveConfig(config);
+        return back("settings", "saved", "admin-password-reset");
       }
 
       case "teacher.delete": {
@@ -257,10 +282,15 @@ export async function POST(request: Request) {
 
       case "session.delete": {
         const tab = String(form.get("sessionTab") ?? "");
+        const confirm = String(form.get("confirm") ?? "");
         if (!config.sessions.some((s) => s.tab === tab)) {
           return back("session", "error", "session-missing");
         }
+        if (tab === (config.settings.sheet ?? portal.tab)) {
+          return back("session", "error", "session-current");
+        }
         if (config.sessions.length <= 1) return back("session", "error", "session-last");
+        if (confirm !== tab) return back("session", "error", "session-confirm");
         await deleteSheet(tab);
         config.sessions = config.sessions.filter((s) => s.tab !== tab);
         for (const key of Object.keys(config.promotions)) {

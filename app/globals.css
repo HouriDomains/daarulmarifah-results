@@ -1420,3 +1420,52 @@ tfoot td .ar {
 .session-tools form {
   margin: 0;
 }
+
+/* Session delete confirmation and password reset forms */
+.danger-panel {
+  border: 1px solid #c0392b;
+  background: #fff7f5;
+}
+.danger-panel h2 {
+  color: #a02c20;
+}
+.danger-note {
+  margin: 0;
+  font-size: 0.78rem;
+  max-width: 320px;
+}
+.confirm-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.75rem;
+}
+.reset-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: flex-end;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--line, #d8d8d8);
+}
+.reset-form .p-field {
+  flex: 1 1 180px;
+}
+.btn-danger {
+  background: #b3261e;
+  border-color: #b3261e;
+  color: #fff;
+}
+.btn-danger:hover {
+  background: #8f1d17;
+  border-color: #8f1d17;
+}
+.btn-danger-ghost {
+  color: #a02c20;
+  border-color: #e0b4ae;
+}
+.btn-danger-ghost:hover {
+  background: #fff1ef;
+}

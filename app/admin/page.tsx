@@ -27,6 +27,9 @@ const SAVED: Record<string, string> = {
   "subject-created": "Subject created and two columns were added to the sheet. · تم إنشاء المادة وإضافة عمودين في الجدول.",
   "teacher-created": "Teacher added. · تمت إضافة المعلم.",
   "teacher-saved": "Teacher saved. · تم حفظ بيانات المعلم.",
+  "teacher-password-reset":
+    "Teacher password reset. Give the new password to the teacher. · تم تصفير كلمة مرور المعلم.",
+  "admin-password-reset": "Admin password changed. · تم تغيير كلمة مرور المدير.",
   "teacher-deleted": "Teacher removed. · تم حذف المعلم.",
   "settings-saved": "Settings saved. · تم حفظ الإعدادات.",
   "session-created": "New session sheet created. · تم إنشاء ورقة الفصل الدراسي الجديد.",
@@ -54,6 +57,10 @@ const ERRORS: Record<string, string> = {
     "Pick at least one class for the teacher. · اختر صفاً واحداً على الأقل للمعلم.",
   "teacher-exists": "That username is already used. · اسم المستخدم مستخدم بالفعل.",
   "teacher-missing": "That teacher was not found. · لم يتم العثور على المعلم.",
+  "password-mismatch": "The two passwords are not the same. · كلمتا المرور غير متطابقتين.",
+  "admin-current": "The current admin password is wrong. · كلمة مرور المدير الحالية غير صحيحة.",
+  "admin-password":
+    "The new password must be 6 characters or more. · كلمة المرور الجديدة يجب ألا تقل عن 6 أحرف.",
   "settings-opened":
     "Enter the number of times school opened (0 to 366). · أدخل عدد مرات فتح المدرسة (من 0 إلى 366).",
   "settings-resume": "Enter a valid date. · أدخل تاريخاً صحيحاً.",
@@ -65,6 +72,10 @@ const ERRORS: Record<string, string> = {
   "session-class": "Choose a class for every promoted or new student. · اختر صفاً لكل طالب.",
   "session-missing": "That session was not found. · لم يتم العثور على هذا الفصل الدراسي.",
   "session-last": "You cannot delete the only session. · لا يمكن حذف الفصل الدراسي الوحيد.",
+  "session-current":
+    "This is the current session. Make another session current before you delete it. · هذا هو الفصل الحالي، اجعل فصلاً آخر حالياً قبل حذفه.",
+  "session-confirm":
+    "Confirm the session deletion first. · يجب تأكيد حذف الفصل الدراسي أولاً.",
   "term-invalid": "Choose First Term, Second Term or Third Term. · اختر الفترة الأولى أو الثانية أو الثالثة.",
   "term-last": "This sheet already has all three terms. · هذه الورقة تحتوي الفترات الثلاث بالفعل.",
 };
@@ -405,16 +416,6 @@ function TeachersTab({ config }: { config: PortalConfig }) {
                 <label>Username · اسم المستخدم</label>
                 <input className="p-input" value={teacher.username} readOnly />
               </div>
-              <div className="p-field">
-                <label>New password (empty = keep) · كلمة مرور جديدة</label>
-                <input
-                  className="p-input"
-                  name="password"
-                  minLength={6}
-                  autoComplete="off"
-                  placeholder="Leave empty to keep · اتركها فارغة"
-                />
-              </div>
             </div>
             <div className="p-fieldset">
               <p className="p-legend">Classes · الصفوف</p>
@@ -422,6 +423,35 @@ function TeachersTab({ config }: { config: PortalConfig }) {
             </div>
             <button className="btn btn-primary btn-sm" type="submit">
               Save teacher · حفظ
+            </button>
+          </form>
+          <form method="post" action="/api/admin" className="reset-form">
+            <input type="hidden" name="action" value="teacher.password" />
+            <input type="hidden" name="teacherId" value={teacher.id} />
+            <div className="p-field">
+              <label>Reset password for {teacher.username} · تصفير كلمة المرور</label>
+              <input
+                className="p-input"
+                name="password"
+                minLength={6}
+                required
+                autoComplete="off"
+                placeholder="New password (6+) · كلمة مرور جديدة"
+              />
+            </div>
+            <div className="p-field">
+              <label>Repeat the new password · أعد كلمة المرور</label>
+              <input
+                className="p-input"
+                name="confirm"
+                minLength={6}
+                required
+                autoComplete="off"
+                placeholder="Repeat · إعادة"
+              />
+            </div>
+            <button className="btn btn-ghost btn-sm" type="submit">
+              Reset password · تصفير
             </button>
           </form>
           <form method="post" action="/api/admin" className="delete-form">
@@ -437,8 +467,9 @@ function TeachersTab({ config }: { config: PortalConfig }) {
   );
 }
 
-function SettingsTab({ config }: { config: PortalConfig }) {
+function SettingsTab({ config, adminUser }: { config: PortalConfig; adminUser: string }) {
   return (
+    <>
     <section className="panel">
       <h2>School settings · إعدادات المدرسة</h2>
       <form method="post" action="/api/admin" className="p-form">
@@ -482,6 +513,54 @@ function SettingsTab({ config }: { config: PortalConfig }) {
         </div>
       </form>
     </section>
+
+    <section className="panel">
+      <h2>Admin password · كلمة مرور المدير</h2>
+      <p className="p-sub">
+        Admin login name: <strong>{adminUser || "admin"}</strong>. Enter the current password, then
+        the new one.
+        <span className="ar inline-ar2" dir="rtl">
+          أدخل كلمة المرور الحالية ثم كلمة المرور الجديدة.
+        </span>
+      </p>
+      <form method="post" action="/api/admin" className="p-form">
+        <input type="hidden" name="action" value="admin.password" />
+        <div className="p-row">
+          <div className="p-field">
+            <label>Current password · كلمة المرور الحالية</label>
+            <input className="p-input" name="current" type="password" required autoComplete="off" />
+          </div>
+          <div className="p-field">
+            <label>New password (6+) · كلمة المرور الجديدة</label>
+            <input
+              className="p-input"
+              name="password"
+              type="password"
+              minLength={6}
+              required
+              autoComplete="off"
+            />
+          </div>
+          <div className="p-field">
+            <label>Repeat the new password · أعد كلمة المرور</label>
+            <input
+              className="p-input"
+              name="confirm"
+              type="password"
+              minLength={6}
+              required
+              autoComplete="off"
+            />
+          </div>
+        </div>
+        <div>
+          <button className="btn btn-primary btn-sm" type="submit">
+            Change password · تغيير كلمة المرور
+          </button>
+        </div>
+      </form>
+    </section>
+    </>
   );
 }
 
@@ -490,12 +569,18 @@ function SessionTab({
   sheet,
   tab,
   layout,
+  confirmTab,
 }: {
   config: PortalConfig;
   sheet: string[][];
   tab: string;
   layout: SheetLayout;
+  confirmTab: string | null;
 }) {
+  const currentTab = config.settings.sheet ?? tab;
+  const confirmEntry = confirmTab
+    ? config.sessions.find((s) => s.tab === confirmTab) ?? null
+    : null;
   const tokenIndex = layout.meta.token;
   const nameIndex = layout.meta.name;
   const admissionIndex = layout.meta.admissionNo;
@@ -522,6 +607,31 @@ function SessionTab({
 
   return (
     <>
+      {confirmEntry && (
+        <section className="panel danger-panel">
+          <h2>Delete “{confirmEntry.name}”? · حذف هذا الفصل؟</h2>
+          <p className="p-sub">
+            This deletes the sheet tab <strong>{confirmEntry.tab}</strong> and every result in it,
+            for all three terms. You cannot undo this. The students stay in your records only on
+            paper.
+            <span className="ar inline-ar2" dir="rtl">
+              سيتم حذف ورقة الفصل {confirmEntry.tab} وكل النتائج فيها لجميع الفترات، ولا يمكن التراجع.
+            </span>
+          </p>
+          <form method="post" action="/api/admin" className="confirm-form">
+            <input type="hidden" name="action" value="session.delete" />
+            <input type="hidden" name="sessionTab" value={confirmEntry.tab} />
+            <input type="hidden" name="confirm" value={confirmEntry.tab} />
+            <button className="btn btn-danger btn-sm" type="submit">
+              Delete permanently · حذف نهائي
+            </button>
+            <Link className="btn btn-ghost btn-sm" href="/admin?tab=session">
+              Cancel · إلغاء
+            </Link>
+          </form>
+        </section>
+      )}
+
       <section className="panel">
         <h2>Sessions · الفصول الدراسية</h2>
         <p className="p-sub">
@@ -543,7 +653,7 @@ function SessionTab({
                   {session.name}{" "}
                   <span className="muted">
                     · sheet: {session.tab}
-                    {config.settings.sheet === session.tab ? " · current · الحالي" : ""}
+                    {currentTab === session.tab ? " · current · الحالي" : ""}
                   </span>
                 </h3>
                 <div className="class-tools">
@@ -570,7 +680,7 @@ function SessionTab({
               </div>
             </form>
             <div className="class-tools session-tools">
-              {config.settings.sheet !== session.tab && (
+              {currentTab !== session.tab && (
                 <form method="post" action="/api/admin">
                   <input type="hidden" name="action" value="session.activate" />
                   <input type="hidden" name="sessionTab" value={session.tab} />
@@ -579,13 +689,19 @@ function SessionTab({
                   </button>
                 </form>
               )}
-              <form method="post" action="/api/admin">
-                <input type="hidden" name="action" value="session.delete" />
-                <input type="hidden" name="sessionTab" value={session.tab} />
-                <button className="btn btn-ghost btn-sm" type="submit">
+              {currentTab === session.tab ? (
+                <span className="p-sub danger-note">
+                  Current session — make another session current before you delete it. · لا يمكن حذف
+                  الفصل الحالي قبل جعل فصل آخر حالياً.
+                </span>
+              ) : (
+                <Link
+                  className="btn btn-ghost btn-sm btn-danger-ghost"
+                  href={`/admin?tab=session&delete=${encodeURIComponent(session.tab)}`}
+                >
                   Delete session · حذف الفصل
-                </button>
-              </form>
+                </Link>
+              )}
             </div>
           </article>
         ))}
@@ -740,7 +856,7 @@ function SessionTab({
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; saved?: string; error?: string }>;
+  searchParams: Promise<{ tab?: string; saved?: string; error?: string; delete?: string }>;
 }) {
   await requireAdmin();
   const params = await searchParams;
@@ -790,6 +906,8 @@ export default async function AdminPage({
   }
 
   const layout = buildLayout(snapshot.sheet[0] ?? []);
+  const adminUser = process.env.ADMIN_USERNAME?.trim() ?? "";
+  const confirmTab = snapshot.tabs.includes(params.delete ?? "") ? (params.delete as string) : null;
   const classIndex = layout.meta.className;
   const studentCount = new Map<string, number>();
   if (classIndex !== undefined) {
@@ -807,9 +925,15 @@ export default async function AdminPage({
       {tab === "classes" && <ClassesTab config={config} studentCount={studentCount} />}
       {tab === "teachers" && <TeachersTab config={config} />}
       {tab === "session" && (
-        <SessionTab config={config} sheet={snapshot.sheet} tab={snapshot.tab} layout={layout} />
+        <SessionTab
+          config={config}
+          sheet={snapshot.sheet}
+          tab={snapshot.tab}
+          layout={layout}
+          confirmTab={confirmTab}
+        />
       )}
-      {tab === "settings" && <SettingsTab config={config} />}
+      {tab === "settings" && <SettingsTab config={config} adminUser={adminUser} />}
     </Shell>
   );
 }

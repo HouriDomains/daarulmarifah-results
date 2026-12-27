@@ -31,6 +31,8 @@ export type SessionDef = {
 };
 export type PortalConfig = {
   settings: PortalSettings;
+  /** scrypt hash of the administrator password. Null = use ADMIN_PASSWORD from the environment. */
+  adminPassword: string | null;
   subjects: SubjectDef[];
   classes: ClassDef[];
   teachers: TeacherDef[];
@@ -100,7 +102,9 @@ export function parseConfig(rows: string[][]): PortalConfig | null {
   };
 
   const storedSettings = read<Partial<PortalSettings>>("settings", {});
+  const storedAdmin = read<{ password?: string | null }>("admin", {});
   return {
+    adminPassword: storedAdmin.password ?? null,
     settings: {
       schoolOpened: storedSettings.schoolOpened ?? null,
       nextTermBegins: storedSettings.nextTermBegins ?? null,
@@ -135,6 +139,7 @@ export function ensureSessions(config: PortalConfig, tabs: string[]): boolean {
 export function serializeConfig(config: PortalConfig): string[][] {
   return [
     ["settings", JSON.stringify(config.settings)],
+    ["admin", JSON.stringify({ password: config.adminPassword })],
     ["subjects", JSON.stringify(config.subjects)],
     ["classes", JSON.stringify(config.classes)],
     ["teachers", JSON.stringify(config.teachers)],
@@ -180,6 +185,7 @@ export function seedConfig(sheet: string[][]): PortalConfig {
   }
 
   return {
+    adminPassword: null,
     settings: { schoolOpened: null, nextTermBegins: null, sheet: null },
     subjects,
     classes,

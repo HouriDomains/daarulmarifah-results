@@ -19,15 +19,16 @@ A bilingual (English / Arabic) student result checker and a protected staff port
 
 ### Admin panel (`/admin`)
 - **Classes & subjects**: create classes, set the stage (SS, JSS, Primary, Nursery), pick the subjects each class shows. Create a subject; this adds two columns (`NAME CA`, `NAME Exam`) to the sheet.
-- **Teachers**: add, edit, remove teachers. Set their username, password and classes.
+- **Teachers**: add, edit and remove teachers. Set their username, password and classes. Reset a teacher's password at any time (enter the new password twice).
 - **Session**:
   - Every session is one sheet tab named after the session, and holds three terms: First Term, Second Term, Third Term.
   - Edit a session name (renames the sheet tab) and pick its active term.
   - Make a session current. The slip reads the current session.
   - Start the next term: copies students into rows for the next term with empty marks, and makes that term active.
   - Create a new session: tick students to promote, pick their new class, add new students. The new sheet starts with First Term and empty marks.
-  - Delete a session. This deletes its sheet tab and its results. The only remaining session cannot be deleted.
-- **Settings**: number of times school opened, and the date the next term begins.
+  - Delete a session. You must confirm first, because this deletes its sheet tab and all its results. The current session cannot be deleted: make another session current first. The only remaining session also cannot be deleted.
+- **Settings**: number of times school opened, the date the next term begins, and the admin password.
+  - The admin changes their own password here. Enter the current password, then the new one twice.
 
 ### Result entry (`/teacher`)
 - Flow: session → class → term → student → marks.
@@ -57,7 +58,7 @@ Copy `.env.example` to `.env.local` (or add the variables in Vercel):
 | `GOOGLE_SHEET_CSV_URL` | Optional: published CSV link. |
 | `PORTAL_SECRET` | Long random string that signs the staff login cookie. |
 | `ADMIN_USERNAME` | Admin login name (for example `admin`). |
-| `ADMIN_PASSWORD` | Admin login password. |
+| `ADMIN_PASSWORD` | Admin login password (used until the admin changes it in Settings). |
 | `PORTAL_BRIDGE_URL` | The Apps Script web app URL. |
 | `PORTAL_BRIDGE_SECRET` | The same secret that is in `Code.gs`. |
 
