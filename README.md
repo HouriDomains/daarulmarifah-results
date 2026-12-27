@@ -1,0 +1,99 @@
+# Darul Ma'rifah Academy — Result Slip & Staff Portal
+
+A bilingual (English / Arabic) student result checker and a protected staff portal, built with Next.js 15. All data stays in the school's Google Sheet.
+
+- **Public page**: `/result?token=DMA-2026-012` shows one printable A4 result slip. No link to it from the home page.
+- **Hidden staff login**: `/login` — the admin and teachers log in here.
+- **Admin panel**: `/admin` — classes, subjects, teachers, sessions, school settings.
+- **Result entry**: `/teacher` — admin and teachers enter marks.
+
+## Features
+
+### Result slip (`/result`)
+- Prints on one A4 page, English and Arabic side by side.
+- No position in class. Averages are capped at 100%.
+- A subject with empty CA and Exam is hidden.
+- Attendance row: School opened, Times present, Attendance %, and Next term begins.
+- The slip shows the current session and prefers its **active term** when the student has marks there. Otherwise it shows the latest term with marks.
+- The public slip reads the sheet directly, so it works even when the portal bridge is offline.
+
+### Admin panel (`/admin`)
+- **Classes & subjects**: create classes, set the stage (SS, JSS, Primary, Nursery), pick the subjects each class shows. Create a subject; this adds two columns (`NAME CA`, `NAME Exam`) to the sheet.
+- **Teachers**: add, edit, remove teachers. Set their username, password and classes.
+- **Session**:
+  - Every session is one sheet tab named after the session, and holds three terms: First Term, Second Term, Third Term.
+  - Edit a session name (renames the sheet tab) and pick its active term.
+  - Make a session current. The slip reads the current session.
+  - Start the next term: copies students into rows for the next term with empty marks, and makes that term active.
+  - Create a new session: tick students to promote, pick their new class, add new students. The new sheet starts with First Term and empty marks.
+  - Delete a session. This deletes its sheet tab and its results. The only remaining session cannot be deleted.
+- **Settings**: number of times school opened, and the date the next term begins.
+
+### Result entry (`/teacher`)
+- Flow: session → class → term → student → marks.
+- The term starts on the session's active term.
+- The teacher sees only the classes assigned to them. The admin sees all classes.
+- Enter CA, Exam, times present, and a promotion choice for the next session.
+
+## How data is stored
+
+The Google Sheet is the only database. Its layout is not changed.
+
+- **Session tabs** (for example `Sheet1`, `2027-2028`): student rows with the meta columns and 23 subject pairs (CA, Exam). One tab holds all terms of a session.
+- **`Portal` tab**: key/value rows with JSON. It holds `settings`, `subjects`, `classes`, `teachers`, `promotions` and `sessions`.
+
+The portal writes through a small **Google Apps Script bridge** (`google-apps-script/Code.gs`) that runs inside the spreadsheet. Each call sends JSON with the bridge secret.
+
+## Setup
+
+### 1. Environment variables
+
+Copy `.env.example` to `.env.local` (or add the variables in Vercel):
+
+| Variable | Meaning |
+| --- | --- |
+| `GOOGLE_SHEET_ID` | The spreadsheet ID from its URL. |
+| `GOOGLE_SHEET_TAB` | Tab used when no session is set yet (default `Sheet1`). |
+| `GOOGLE_SHEET_CSV_URL` | Optional: published CSV link. |
+| `PORTAL_SECRET` | Long random string that signs the staff login cookie. |
+| `ADMIN_USERNAME` | Admin login name (for example `admin`). |
+| `ADMIN_PASSWORD` | Admin login password. |
+| `PORTAL_BRIDGE_URL` | The Apps Script web app URL. |
+| `PORTAL_BRIDGE_SECRET` | The same secret that is in `Code.gs`. |
+
+### 2. Apps Script bridge
+
+1. Open the school spreadsheet → **Extensions → Apps Script**.
+2. Paste the content of `google-apps-script/Code.gs`.
+3. Put the bridge secret in place of `PASTE_SECRET_HERE`. It must match `PORTAL_BRIDGE_SECRET`.
+4. **Deploy → New deployment → Web app**. Execute as: **Me**. Who has access: **Anyone**.
+5. Copy the web app URL into `PORTAL_BRIDGE_URL` and redeploy the site.
+
+Without the bridge the public slip still works, but the portal cannot save anything and shows "storage not connected".
+
+### 3. Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://127.0.0.1:3000, http://127.0.0.1:3000/login or http://127.0.0.1:3000/result?token=DMA-2026-012.
+
+## Deploy
+
+The site runs on Vercel (project `daarulmarifah-results`, live at https://daarulmarifah-results.vercel.app). Add the environment variables above for Production, then deploy. After a bridge or env change, redeploy.
+
+## Project files
+
+- `app/result` — public result slip and its config overlay.
+- `app/login` — staff login page.
+- `app/admin` — admin panel.
+- `app/teacher` — result entry pages.
+- `app/api` — login, logout, admin and teacher actions.
+- `lib/portal.ts` — config model, sessions, terms, classes, subjects.
+- `lib/bridge.ts` — Apps Script bridge client and read/save helpers.
+- `lib/sheet.ts` — CSV parsing and result lookup.
+- `lib/sheet-layout.ts` — reads the sheet header row and maps columns.
+- `lib/auth.ts` — password hashing (scrypt) and signed login cookie.
+- `google-apps-script/Code.gs` — the Apps Script bridge code.
