@@ -1,4 +1,5 @@
 import { DEMO_CSV } from "./demo";
+import { buildLayout, normalizeKey, normalizeName, type MetaField } from "./sheet-layout";
 
 export type SubjectScore = {
   subject: string;
@@ -27,50 +28,12 @@ export type StudentResult = {
   principalRemarkAr: string;
 };
 
-type Row = Record<string, string>;
 type TokenStudentResult = StudentResult & { token: string };
 
-const META_KEYS: Record<string, string[]> = {
-  token: ["token", "resulttoken", "resultcode", "code", "pin"],
-  name: ["name", "studentname", "fullname", "student"],
-  admissionNo: [
-    "admissionno",
-    "admissionnumber",
-    "admno",
-    "regno",
-    "registrationnumber",
-    "studentid",
-    "regnumber",
-  ],
-  className: ["class", "classname", "level", "form"],
-  session: ["session", "academicsession", "year"],
-  term: ["term", "semester", "period"],
-  schoolOpened: [
-    "schoolopened",
-    "numberoftimesschoolopened",
-    "timeschoolopened",
-    "schoolopendays",
-    "daysschoolopened",
-    "termdays",
-  ],
-  timesPresent: [
-    "timespresent",
-    "numberoftimespresent",
-    "numberoftimesattended",
-    "timesattended",
-    "dayspresent",
-    "attendance",
-  ],
-  teacherRemark: ["teacherremark", "formteacherremark", "remark"],
-  teacherRemarkAr: ["teacherremarkar", "remarkar"],
-  principalRemark: ["principalremark", "headteacherremark", "headremark"],
-  principalRemarkAr: ["principalremarkar", "headremarkar"],
+export type ResultOptions = {
+  /** Subjects to show for a class. Return null to show every subject. */
+  visibleSubjects?: (className: string) => Set<string> | null;
 };
-
-const KEY_TO_FIELD: Record<string, keyof typeof META_KEYS> = {};
-for (const [field, aliases] of Object.entries(META_KEYS)) {
-  for (const alias of aliases) KEY_TO_FIELD[alias] = field as keyof typeof META_KEYS;
-}
 
 /** A small RFC-4180 style CSV parser (handles quoted cells, escaped quotes, CRLF). */
 export function parseCsv(text: string): string[][] {
@@ -115,18 +78,6 @@ export function parseCsv(text: string): string[][] {
     rows.push(row);
   }
   return rows.filter((r) => r.some((c) => c.trim() !== ""));
-}
-
-function normalizeKey(header: string): string {
-  return header.toLowerCase().replace(/[^a-z0-9]/g, "");
-}
-
-function titleCase(value: string): string {
-  return value
-    .trim()
-    .replace(/[_-]+/g, " ")
-    .replace(/\s+/g, " ")
-    .replace(/(^|[\s])([a-z])/g, (_m, lead: string, letter: string) => lead + letter.toUpperCase());
 }
 
 export function toNumber(raw: string): number | null {
@@ -177,42 +128,14 @@ function remarkFor(average: number): { en: string; ar: string } {
 }
 
 /** Turns sheet rows into student results, tolerating either single-score or CA/Exam subject columns. */
-export function rowsToResults(csv: string): TokenStudentResult[] {
+export function rowsToResults(csv: string, options: ResultOptions = {}): TokenStudentResult[] {
   const table = parseCsv(csv);
   if (table.length < 2) return [];
 
-  const headers = table[0].map((h) => h.trim());
-  const metaIndex = new Map<string, number>();
-  const subjectColumns: { index: number; subject: string; part: "ca" | "exam" | "total" }[] = [];
+  const layout = buildLayout(table[0]);
 
-  headers.forEach((header, index) => {
-    const key = normalizeKey(header);
-    if (KEY_TO_FIELD[key]) {
-      metaIndex.set(KEY_TO_FIELD[key], index);
-      return;
-    }
-    if (!header) return;
-    const split = header.match(/^(.*?)[\s_.\-]+(ca|exam|test)$/i);
-    if (split) {
-      const part = split[2].toLowerCase() === "exam" ? "exam" : "ca";
-      subjectColumns.push({ index, subject: titleCase(split[1]), part });
-    } else {
-      subjectColumns.push({ index, subject: titleCase(header), part: "total" });
-    }
-  });
-
-  const grouped = new Map<
-    string,
-    { ca?: { index: number }; exam?: { index: number }; total?: { index: number } }
-  >();
-  for (const col of subjectColumns) {
-    const entry = grouped.get(col.subject) ?? {};
-    entry[col.part] = { index: col.index };
-    grouped.set(col.subject, entry);
-  }
-
-  const at = (raw: string[], field: string): string => {
-    const index = metaIndex.get(field);
+  const at = (raw: string[], field: MetaField): string => {
+    const index = layout.meta[field];
     const value = index === undefined ? "" : (raw[index] ?? "").trim();
     // A broken sheet formula shows up as "#ERROR!" / "#REF!"; use the fallback text then.
     return /^#/.test(value) ? "" : value;
@@ -223,11 +146,16 @@ export function rowsToResults(csv: string): TokenStudentResult[] {
     const token = at(raw, "token");
     if (!token) continue;
 
+    const className = at(raw, "className");
+    const visible = options.visibleSubjects ? options.visibleSubjects(className) : null;
+
     const subjects: SubjectScore[] = [];
-    for (const [subject, parts] of grouped) {
-      const ca = parts.ca ? toNumber(raw[parts.ca.index] ?? "") : null;
-      const exam = parts.exam ? toNumber(raw[parts.exam.index] ?? "") : null;
-      let total = parts.total ? toNumber(raw[parts.total.index] ?? "") : null;
+    for (const slot of layout.subjects) {
+      if (visible && !visible.has(slot.key)) continue;
+      const ca = slot.ca !== undefined ? toNumber(raw[slot.ca] ?? "") : null;
+      const exam = slot.exam !== undefined ? toNumber(raw[slot.exam] ?? "") : null;
+      let total = slot.total !== undefined ? toNumber(raw[slot.total] ?? "") : null;
+      if (ca === null && exam === null && total === null) continue;
       if (total === null) {
         // A subject with no CA and no exam mark is not offered, so leave it out.
         const emptyCa = ca === null || ca === 0;
@@ -238,7 +166,7 @@ export function rowsToResults(csv: string): TokenStudentResult[] {
       // A subject is marked out of 100 (CA 40 + Exam 60). Marks typed above that
       // limit are cut here, so no subject and no average can pass 100%.
       total = Math.min(total, 100);
-      subjects.push({ subject, ca, exam, total });
+      subjects.push({ subject: slot.subject, ca, exam, total });
     }
 
     if (subjects.length === 0) continue;
@@ -252,7 +180,7 @@ export function rowsToResults(csv: string): TokenStudentResult[] {
       token,
       name: at(raw, "name") || "—",
       admissionNo: at(raw, "admissionNo") || "—",
-      className: at(raw, "className") || "—",
+      className: className || "—",
       session: at(raw, "session") || "—",
       term: at(raw, "term") || "—",
       subjects,
@@ -279,18 +207,40 @@ export function normalizeToken(token: string): string {
   return token.trim().toLowerCase().replace(/\s+/g, "");
 }
 
-export function findResultByToken(csv: string, token: string): StudentResult | null {
+/** Third Term beats Second Term beats First Term; later rows win a tie. */
+function termRank(term: string): number {
+  const key = term.trim().toLowerCase();
+  if (key.startsWith("third")) return 3;
+  if (key.startsWith("second")) return 2;
+  if (key.startsWith("first")) return 1;
+  return 0;
+}
+
+export function findResultByToken(
+  csv: string,
+  token: string,
+  options: ResultOptions = {}
+): StudentResult | null {
   const wanted = normalizeToken(token);
   if (!wanted) return null;
-  const match = rowsToResults(csv).find((r) => normalizeToken(r.token) === wanted);
-  if (!match) return null;
-  const { token: _token, ...rest } = match;
+  const matches = rowsToResults(csv, options).filter(
+    (r) => normalizeToken(r.token) === wanted
+  );
+  if (matches.length === 0) return null;
+  // A session sheet holds every term, so show the latest term the student has.
+  let best = matches[0];
+  for (const match of matches) {
+    if (termRank(match.term) >= termRank(best.term)) best = match;
+  }
+  const { token: _token, ...rest } = best;
   return rest;
 }
 
 const CACHE_SECONDS = 60;
 
-export async function fetchResultSheetCsv(): Promise<{ csv: string; demo: boolean }> {
+export async function fetchResultSheetCsv(
+  sheet?: string | null
+): Promise<{ csv: string; demo: boolean }> {
   const sheetId = process.env.GOOGLE_SHEET_ID?.trim();
   const publishedUrl = process.env.GOOGLE_SHEET_CSV_URL?.trim();
 
@@ -306,7 +256,7 @@ export async function fetchResultSheetCsv(): Promise<{ csv: string; demo: boolea
     url = `https://docs.google.com/spreadsheets/d/e/${id}/pub?output=csv`;
   } else {
     const id = sheetId!.replace(/^.*?\/d\//, "").replace(/\/.*$/, "");
-    const tab = process.env.GOOGLE_SHEET_TAB?.trim();
+    const tab = (sheet ?? "").trim() || process.env.GOOGLE_SHEET_TAB?.trim();
     url =
       `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv` +
       (tab ? `&sheet=${encodeURIComponent(tab)}` : "");
@@ -331,3 +281,5 @@ export async function fetchResultSheetCsv(): Promise<{ csv: string; demo: boolea
   }
   return { csv, demo: false };
 }
+
+export { normalizeKey, normalizeName };

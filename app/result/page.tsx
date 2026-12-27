@@ -1,6 +1,13 @@
 import Link from "next/link";
 import ResultSlip from "@/app/result-slip";
-import { fetchResultSheetCsv, findResultByToken } from "@/lib/sheet";
+import { readConfig } from "@/lib/bridge";
+import {
+  findClass,
+  stageLabel,
+  visibleKeysForClass,
+  type PortalConfig,
+} from "@/lib/portal";
+import { fetchResultSheetCsv, findResultByToken, type StudentResult } from "@/lib/sheet";
 import PrintControls from "./print-controls";
 
 export const dynamic = "force-dynamic";
@@ -13,15 +20,44 @@ export default async function ResultPage({
   const params = await searchParams;
   const token = Array.isArray(params.token) ? params.token[0] : params.token ?? "";
 
-  let result = null;
+  let result: StudentResult | null = null;
   let error: string | null = null;
+  let stage: { en: string; ar: string } | undefined;
+  let nextTermBegins: string | null = null;
 
   if (!token.trim()) {
     error = "No result token was supplied. · لم يتم إدخال رمز النتيجة.";
   } else {
     try {
-      const { csv } = await fetchResultSheetCsv();
-      result = findResultByToken(csv, token);
+      // Staff portal settings: the current session sheet, subject visibility per class
+      // and the school-opened count. Without the portal the slip falls back to the sheet.
+      let config: PortalConfig | null = null;
+      try {
+        config = await readConfig(false);
+      } catch {
+        config = null;
+      }
+
+      const { csv } = await fetchResultSheetCsv(config?.settings.sheet ?? null);
+
+      const cfg = config;
+      result = findResultByToken(
+        csv,
+        token,
+        cfg
+          ? { visibleSubjects: (className: string) => visibleKeysForClass(cfg, className) }
+          : {}
+      );
+
+      if (result && cfg) {
+        const cls = findClass(cfg, result.className);
+        if (cls) stage = stageLabel(cls.stage);
+        if (cfg.settings.schoolOpened !== null) {
+          result = { ...result, schoolOpened: cfg.settings.schoolOpened };
+        }
+        nextTermBegins = cfg.settings.nextTermBegins;
+      }
+
       if (!result) {
         error =
           "No result was found for that token. Check it and try again. · لا توجد نتيجة لهذا الرمز، يرجى التحقق والمحاولة مرة أخرى.";
@@ -55,7 +91,7 @@ export default async function ResultPage({
   return (
     <main className="page result-page">
       <PrintControls name={result.name} admissionNo={result.admissionNo} />
-      <ResultSlip result={result} />
+      <ResultSlip result={result} stage={stage} nextTermBegins={nextTermBegins} />
     </main>
   );
 }

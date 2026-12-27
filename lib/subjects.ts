@@ -30,6 +30,19 @@ const SUBJECT_AR: Record<string, string> = {
   writing: "الخط",
   "physical education": "التربية البدنية",
 
+  // Headers used in the school's current result sheet
+  "khattu(writing)": "الخط (الكتابة)",
+  khattu: "الخط",
+  arabiyyah: "اللغة العربية",
+  "quran& kita'bah": "القرآن والكتابة",
+  "an-nasheed": "الأناشيد",
+  "an nasheed": "الأناشيد",
+  "arabic handwriting": "الخط العربي",
+  "صرف": "الصرف",
+  numeracy: "المهارات العددية",
+  drawing: "الرسم",
+  "basic sciences": "العلوم الأساسية",
+
   // Common alternatives
   "arabic studies": "الدراسات العربية",
   arabic: "اللغة العربية",

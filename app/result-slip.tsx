@@ -45,10 +45,26 @@ function attendancePercent(opened: number | null, present: number | null): strin
   return `${pct.toFixed(2)}%`;
 }
 
-export default function ResultSlip({ result }: { result: StudentResult }) {
+/** "2027-01-12" → "12 Jan 2027". */
+function formatResumeDay(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const date = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+export default function ResultSlip({
+  result,
+  stage: stageOverride,
+  nextTermBegins,
+}: {
+  result: StudentResult;
+  stage?: { en: string; ar: string };
+  nextTermBegins?: string | null;
+}) {
   const hasSplit = result.subjects.some((s) => s.ca !== null || s.exam !== null);
   const lowest = Math.min(...result.subjects.map((s) => s.total));
-  const stage = classStage(result.className);
+  const stage = stageOverride ?? classStage(result.className);
 
   return (
     <article className="slip">
@@ -221,6 +237,10 @@ export default function ResultSlip({ result }: { result: StudentResult }) {
           <div className="v">
             {attendancePercent(result.schoolOpened, result.timesPresent)}
           </div>
+        </div>
+        <div className="box">
+          <div className="k">Next term begins · بداية الفصل القادم</div>
+          <div className="v">{formatResumeDay(nextTermBegins)}</div>
         </div>
       </div>
 
