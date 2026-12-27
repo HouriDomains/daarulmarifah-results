@@ -51,6 +51,14 @@ function doPost(e) {
       appendRows(ss, req.sheet, req.rows || []);
       return json({ ok: true });
     }
+    if (req.action === "renameSheet") {
+      renameSheet(ss, String(req.from || ""), String(req.to || ""));
+      return json({ ok: true });
+    }
+    if (req.action === "deleteSheet") {
+      deleteSheet(ss, String(req.name || ""));
+      return json({ ok: true });
+    }
     return json({ error: "unknown-action" });
   } catch (err) {
     return json({ error: String((err && err.message) || err) });
@@ -178,6 +186,23 @@ function createSessionSheet(ss, name, rows) {
   ensureSize(sheet, rows.length, width);
   sheet.getRange(1, 1, rows.length, width).setValues(paddedRows(rows, width));
   return sheet.getName();
+}
+
+function renameSheet(ss, from, to) {
+  if (!to) throw new Error("sheet-name");
+  if (from === CONFIG_TAB || to === CONFIG_TAB) throw new Error("sheet-protected");
+  var sheet = ss.getSheetByName(from);
+  if (!sheet) throw new Error("not-found");
+  if (from !== to && ss.getSheetByName(to)) throw new Error("exists");
+  sheet.setName(to);
+}
+
+function deleteSheet(ss, name) {
+  if (name === CONFIG_TAB) throw new Error("sheet-protected");
+  var sheet = ss.getSheetByName(name);
+  if (!sheet) throw new Error("not-found");
+  if (ss.getSheets().length <= 1) throw new Error("last-sheet");
+  ss.deleteSheet(sheet);
 }
 
 function appendRows(ss, sheetName, rows) {

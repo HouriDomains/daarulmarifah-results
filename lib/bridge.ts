@@ -128,3 +128,11 @@ export async function appendSheetRows(sheet: string, rows: string[][]): Promise<
   if (rows.length === 0) return;
   await callBridge({ action: "appendRows", sheet, rows }, true);
 }
+
+export async function renameSheet(from: string, to: string): Promise<void> {
+  await callBridge({ action: "renameSheet", from, to }, true);
+}
+
+export async function deleteSheet(name: string): Promise<void> {
+  await callBridge({ action: "deleteSheet", name }, true);
+}

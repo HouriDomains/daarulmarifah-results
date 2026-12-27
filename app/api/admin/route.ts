@@ -7,11 +7,15 @@ import {
   appendSheetRows,
   bridgeConfigured,
   createSheet,
+  deleteSheet,
   readPortal,
+  renameSheet,
   saveConfig,
 } from "@/lib/bridge";
 import {
   STAGES,
+  TERMS,
+  ensureSessions,
   normalizeKey,
   nextTermName,
   seedConfig,
@@ -38,6 +42,7 @@ export async function POST(request: Request) {
   try {
     const portal = await readPortal(true);
     const config: PortalConfig = portal.config ?? seedConfig(portal.sheet);
+    ensureSessions(config, portal.tabs);
     const layout = buildLayout(portal.sheet[0] ?? []);
     const sheetSubjectKeys = new Set(layout.subjects.map((s) => s.key));
     const knownSubjects = (values: FormDataEntryValue[]) =>
@@ -217,7 +222,65 @@ export async function POST(request: Request) {
           });
         if (rows.length === 0) return back("session", "error", "session-empty");
         await appendSheetRows(portal.tab, rows);
+        const entry = config.sessions.find((s) => s.tab === portal.tab);
+        if (entry) entry.activeTerm = next;
+        await saveConfig(config);
         return back("session", "saved", "term-started");
+      }
+
+      case "session.update": {
+        const tab = String(form.get("sessionTab") ?? "");
+        const name = String(form.get("name") ?? "").trim();
+        const activeTerm = String(form.get("activeTerm") ?? "");
+        const entry = config.sessions.find((s) => s.tab === tab);
+        if (!entry) return back("session", "error", "session-missing");
+        if (!name) return back("session", "error", "session-name");
+        if (!TERMS.includes(activeTerm)) return back("session", "error", "term-invalid");
+        const newTab = sheetTabName(name);
+        if (!newTab) return back("session", "error", "session-name");
+        if (newTab !== tab) {
+          if (portal.tabs.includes(newTab)) return back("session", "error", "session-exists");
+          await renameSheet(tab, newTab);
+          entry.tab = newTab;
+          if (config.settings.sheet === tab) config.settings.sheet = newTab;
+          const nextPromotions: Record<string, string> = {};
+          for (const [key, value] of Object.entries(config.promotions)) {
+            nextPromotions[key.startsWith(`${tab}!`) ? `${newTab}!${key.slice(tab.length + 1)}` : key] = value;
+          }
+          config.promotions = nextPromotions;
+        }
+        entry.name = name;
+        entry.activeTerm = activeTerm;
+        await saveConfig(config);
+        return back("session", "saved", "session-saved");
+      }
+
+      case "session.delete": {
+        const tab = String(form.get("sessionTab") ?? "");
+        if (!config.sessions.some((s) => s.tab === tab)) {
+          return back("session", "error", "session-missing");
+        }
+        if (config.sessions.length <= 1) return back("session", "error", "session-last");
+        await deleteSheet(tab);
+        config.sessions = config.sessions.filter((s) => s.tab !== tab);
+        for (const key of Object.keys(config.promotions)) {
+          if (key.startsWith(`${tab}!`)) delete config.promotions[key];
+        }
+        if (config.settings.sheet === tab) {
+          config.settings.sheet = config.sessions[0]?.tab ?? null;
+        }
+        await saveConfig(config);
+        return back("session", "saved", "session-deleted");
+      }
+
+      case "session.activate": {
+        const tab = String(form.get("sessionTab") ?? "");
+        if (!config.sessions.some((s) => s.tab === tab)) {
+          return back("session", "error", "session-missing");
+        }
+        config.settings.sheet = tab;
+        await saveConfig(config);
+        return back("session", "saved", "session-active");
       }
 
       case "session.create": {
@@ -299,6 +362,10 @@ export async function POST(request: Request) {
         await createSheet(tabName, [header, ...rows]);
         config.settings = { schoolOpened: null, nextTermBegins: null, sheet: tabName };
         config.promotions = {};
+        config.sessions = [
+          ...config.sessions.filter((s) => s.tab !== tabName),
+          { tab: tabName, name: rawName, activeTerm: TERMS[0] },
+        ];
         await saveConfig(config);
         return back("session", "saved", "session-created");
       }

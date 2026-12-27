@@ -3,6 +3,8 @@ import { authConfigured, requireAdmin } from "@/lib/auth";
 import { bridgeConfigured, readPortal, saveConfig } from "@/lib/bridge";
 import {
   STAGES,
+  TERMS,
+  ensureSessions,
   normalizeName,
   nextTermName,
   seedConfig,
@@ -28,6 +30,9 @@ const SAVED: Record<string, string> = {
   "teacher-deleted": "Teacher removed. · تم حذف المعلم.",
   "settings-saved": "Settings saved. · تم حفظ الإعدادات.",
   "session-created": "New session sheet created. · تم إنشاء ورقة الفصل الدراسي الجديد.",
+  "session-saved": "Session saved. · تم حفظ الفصل الدراسي.",
+  "session-deleted": "Session deleted. · تم حذف الفصل الدراسي.",
+  "session-active": "This session is now the current session. · أصبح هذا الفصل هو الفصل الحالي.",
   "term-started": "The next term rows are ready. · تم إنشاء صفوف الفترة القادمة.",
 };
 
@@ -58,6 +63,9 @@ const ERRORS: Record<string, string> = {
   "session-exists": "A sheet with that session name already exists. · توجد ورقة بهذا الاسم بالفعل.",
   "session-empty": "Pick at least one student to promote or add one new student. · اختر طالباً واحداً على الأقل أو أضف طالباً جديداً.",
   "session-class": "Choose a class for every promoted or new student. · اختر صفاً لكل طالب.",
+  "session-missing": "That session was not found. · لم يتم العثور على هذا الفصل الدراسي.",
+  "session-last": "You cannot delete the only session. · لا يمكن حذف الفصل الدراسي الوحيد.",
+  "term-invalid": "Choose First Term, Second Term or Third Term. · اختر الفترة الأولى أو الثانية أو الثالثة.",
   "term-last": "This sheet already has all three terms. · هذه الورقة تحتوي الفترات الثلاث بالفعل.",
 };
 
@@ -515,6 +523,75 @@ function SessionTab({
   return (
     <>
       <section className="panel">
+        <h2>Sessions · الفصول الدراسية</h2>
+        <p className="p-sub">
+          Every session is one sheet tab and has three terms: First Term, Second Term and Third
+          Term. The current session is the one the result slip reads. The active term is where
+          result entry starts.
+          <span className="ar inline-ar2" dir="rtl">
+            لكل فصل دراسي ورقة واحدة وثلاث فترات: الأولى والثانية والثالثة. الفترة النشطة هي التي يبدأ
+            منها إدخال النتائج، والفصل الحالي هو الذي يقرأ منه كشف النتيجة.
+          </span>
+        </p>
+        {config.sessions.map((session) => (
+          <article className="class-card" key={session.tab}>
+            <form method="post" action="/api/admin">
+              <input type="hidden" name="action" value="session.update" />
+              <input type="hidden" name="sessionTab" value={session.tab} />
+              <div className="class-head">
+                <h3>
+                  {session.name}{" "}
+                  <span className="muted">
+                    · sheet: {session.tab}
+                    {config.settings.sheet === session.tab ? " · current · الحالي" : ""}
+                  </span>
+                </h3>
+                <div className="class-tools">
+                  <button className="btn btn-primary btn-sm" type="submit">
+                    Save · حفظ
+                  </button>
+                </div>
+              </div>
+              <div className="p-row">
+                <div className="p-field">
+                  <label>Session name (also the sheet name) · اسم الفصل والورقة</label>
+                  <input className="p-input" name="name" defaultValue={session.name} required />
+                </div>
+                <div className="p-field">
+                  <label>Active term · الفترة النشطة</label>
+                  <select className="p-select" name="activeTerm" defaultValue={session.activeTerm}>
+                    {TERMS.map((term) => (
+                      <option key={term} value={term}>
+                        {term}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </form>
+            <div className="class-tools session-tools">
+              {config.settings.sheet !== session.tab && (
+                <form method="post" action="/api/admin">
+                  <input type="hidden" name="action" value="session.activate" />
+                  <input type="hidden" name="sessionTab" value={session.tab} />
+                  <button className="btn btn-ghost btn-sm" type="submit">
+                    Make current · اجعله الحالي
+                  </button>
+                </form>
+              )}
+              <form method="post" action="/api/admin">
+                <input type="hidden" name="action" value="session.delete" />
+                <input type="hidden" name="sessionTab" value={session.tab} />
+                <button className="btn btn-ghost btn-sm" type="submit">
+                  Delete session · حذف الفصل
+                </button>
+              </form>
+            </div>
+          </article>
+        ))}
+      </section>
+
+      <section className="panel">
         <h2>Session sheet · ورقة الفصل الدراسي</h2>
         <p className="p-sub">
           Current session sheet: <strong>{tab}</strong>. One sheet holds every term of a session.
@@ -701,6 +778,14 @@ export default async function AdminPage({
           <Flash error="storage" />
         </Shell>
       );
+    }
+  }
+
+  if (ensureSessions(config, snapshot.tabs)) {
+    try {
+      await saveConfig(config);
+    } catch {
+      // The next save will try again.
     }
   }
 

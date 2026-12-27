@@ -183,8 +183,12 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
   }
   const availableTerms =
     termSet.size > 0 ? [...termSet].sort((a, b) => termRank(b) - termRank(a)) : [TERMS[0]];
+  const sessionDef = config.sessions.find((s) => s.tab === activeSheet);
   const activeTerm =
     availableTerms.find((t) => t.trim().toLowerCase() === (params.term ?? "").trim().toLowerCase()) ??
+    availableTerms.find(
+      (t) => t.trim().toLowerCase() === (sessionDef?.activeTerm ?? "").trim().toLowerCase()
+    ) ??
     availableTerms[0];
 
   const visible = new Set(activeClass.subjects);

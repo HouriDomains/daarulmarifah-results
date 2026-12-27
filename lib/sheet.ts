@@ -33,6 +33,8 @@ type TokenStudentResult = StudentResult & { token: string };
 export type ResultOptions = {
   /** Subjects to show for a class. Return null to show every subject. */
   visibleSubjects?: (className: string) => Set<string> | null;
+  /** Active term of the session; rows of that term win when the token has several terms. */
+  preferredTerm?: string | null;
 };
 
 /** A small RFC-4180 style CSV parser (handles quoted cells, escaped quotes, CRLF). */
@@ -227,9 +229,15 @@ export function findResultByToken(
     (r) => normalizeToken(r.token) === wanted
   );
   if (matches.length === 0) return null;
-  // A session sheet holds every term, so show the latest term the student has.
-  let best = matches[0];
-  for (const match of matches) {
+  // A session sheet holds every term. Prefer the session's active term when the student
+  // has a result there; otherwise show the latest term the student has.
+  const wantedTerm = (options.preferredTerm ?? "").trim().toLowerCase();
+  const activeMatches = wantedTerm
+    ? matches.filter((m) => m.term.trim().toLowerCase() === wantedTerm)
+    : [];
+  const pool = activeMatches.length > 0 ? activeMatches : matches;
+  let best = pool[0];
+  for (const match of pool) {
     if (termRank(match.term) >= termRank(best.term)) best = match;
   }
   const { token: _token, ...rest } = best;

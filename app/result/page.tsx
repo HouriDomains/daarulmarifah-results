@@ -41,11 +41,17 @@ export default async function ResultPage({
       const { csv } = await fetchResultSheetCsv(config?.settings.sheet ?? null);
 
       const cfg = config;
+      const sessionDef = cfg
+        ? cfg.sessions.find((s) => s.tab === (cfg.settings.sheet ?? "")) ?? cfg.sessions[0]
+        : undefined;
       result = findResultByToken(
         csv,
         token,
         cfg
-          ? { visibleSubjects: (className: string) => visibleKeysForClass(cfg, className) }
+          ? {
+              visibleSubjects: (className: string) => visibleKeysForClass(cfg, className),
+              preferredTerm: sessionDef?.activeTerm ?? null,
+            }
           : {}
       );
 

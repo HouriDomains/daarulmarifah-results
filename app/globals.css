@@ -1412,3 +1412,11 @@ tfoot td .ar {
   margin-top: 12px;
   margin-bottom: 0;
 }
+
+.session-tools {
+  margin-top: 10px;
+}
+
+.session-tools form {
+  margin: 0;
+}

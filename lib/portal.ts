@@ -21,6 +21,14 @@ export type PortalSettings = {
   /** Tab name of the session the result slip and the portals use. Null = the tab in GOOGLE_SHEET_TAB. */
   sheet: string | null;
 };
+export type SessionDef = {
+  /** Sheet tab that holds the session (one tab per session, all terms inside). */
+  tab: string;
+  /** Session name as the school writes it, e.g. "2027/2028". */
+  name: string;
+  /** Term result entry starts in (First Term, Second Term or Third Term). */
+  activeTerm: string;
+};
 export type PortalConfig = {
   settings: PortalSettings;
   subjects: SubjectDef[];
@@ -28,6 +36,7 @@ export type PortalConfig = {
   teachers: TeacherDef[];
   /** Promotion choices for the next session, keyed "sheet tab!row". */
   promotions: Record<string, string>;
+  sessions: SessionDef[];
 };
 
 export { normalizeKey, normalizeName };
@@ -101,7 +110,26 @@ export function parseConfig(rows: string[][]): PortalConfig | null {
     classes: read<ClassDef[]>("classes", []),
     teachers: read<TeacherDef[]>("teachers", []),
     promotions: read<Record<string, string>>("promotions", {}),
+    sessions: read<SessionDef[]>("sessions", []),
   };
+}
+
+/** Adds any sheet tab that is not a session yet and drops sessions whose tab is gone. */
+export function ensureSessions(config: PortalConfig, tabs: string[]): boolean {
+  let changed = false;
+  const known = new Set(config.sessions.map((s) => s.tab));
+  for (const tab of tabs) {
+    if (known.has(tab)) continue;
+    config.sessions.push({ tab, name: tab, activeTerm: TERMS[0] });
+    changed = true;
+  }
+  const existing = new Set(tabs);
+  const kept = config.sessions.filter((s) => existing.has(s.tab));
+  if (kept.length !== config.sessions.length) {
+    config.sessions = kept;
+    changed = true;
+  }
+  return changed;
 }
 
 export function serializeConfig(config: PortalConfig): string[][] {
@@ -111,6 +139,7 @@ export function serializeConfig(config: PortalConfig): string[][] {
     ["classes", JSON.stringify(config.classes)],
     ["teachers", JSON.stringify(config.teachers)],
     ["promotions", JSON.stringify(config.promotions)],
+    ["sessions", JSON.stringify(config.sessions)],
   ];
 }
 
@@ -156,6 +185,7 @@ export function seedConfig(sheet: string[][]): PortalConfig {
     classes,
     teachers: [],
     promotions: {},
+    sessions: [],
   };
 }
 
