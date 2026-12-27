@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { authConfigured } from "@/lib/auth";
 import { bridgeConfigured } from "@/lib/bridge";
 
 export const dynamic = "force-dynamic";
@@ -15,10 +14,6 @@ const ERRORS: Record<string, { en: string; ar: string }> = {
     en: "The portal storage did not answer. Try again shortly.",
     ar: "لم يستجب مخزن البوابة، حاول مرة أخرى بعد قليل.",
   },
-  config: {
-    en: "Staff login is not set up on this server yet.",
-    ar: "لم يتم إعداد دخول الموظفين على هذا الخادم بعد.",
-  },
 };
 
 export default async function LoginPage({
@@ -28,7 +23,6 @@ export default async function LoginPage({
 }) {
   const params = await searchParams;
   const error = params.error ? ERRORS[params.error] : undefined;
-  const ready = authConfigured();
 
   return (
     <main className="login-page">
@@ -77,15 +71,7 @@ export default async function LoginPage({
           </div>
         )}
 
-        {!ready && (
-          <div className="notice">
-            Login is not set up on this server yet: add <code>PORTAL_SECRET</code>,{" "}
-            <code>ADMIN_USERNAME</code> and <code>ADMIN_PASSWORD</code> to the environment
-            variables.
-          </div>
-        )}
-
-        {ready && !bridgeConfigured() && (
+        {!bridgeConfigured() && (
           <div className="notice">
             Teacher accounts are not connected yet: add the Apps Script bridge (<code>PORTAL_BRIDGE_URL</code>,{" "}
             <code>PORTAL_BRIDGE_SECRET</code>). The admin can still log in to see the setup steps.

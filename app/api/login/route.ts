@@ -11,7 +11,7 @@ import { readConfig } from "@/lib/bridge";
 import type { PortalConfig } from "@/lib/portal";
 
 export async function POST(request: Request) {
-  if (!authConfigured()) return redirectTo("/login?error=config");
+  if (!authConfigured()) return redirectTo("/login");
 
   const form = await request.formData();
   const username = String(form.get("username") ?? "").trim();
