@@ -21,6 +21,9 @@ export const metadata = {
 const SAVED: Record<string, string> = {
   result: "Result saved. · تم حفظ النتيجة.",
   "subjects-saved": "Subjects saved for this class. · تم حفظ مواد هذا الصف.",
+  "subject-added": "Subject added to this class. · تمت إضافة المادة إلى هذا الصف.",
+  "subject-removed":
+    "Subject removed from this class. Its columns and marks stay in the sheet. · تمت إزالة المادة من هذا الصف، وتبقى أعمدتها وعلاماتها في الجدول.",
   "subject-created":
     "Subject created, two columns were added to the sheet, and it is on for this class. · تم إنشاء المادة وإضافة عمودين في الجدول وتفعيلها لهذا الصف.",
 };
@@ -35,6 +38,9 @@ const ERRORS: Record<string, string> = {
   "no-subjects": "Pick at least one subject. · اختر مادة واحدة على الأقل.",
   "subject-name": "Enter a subject name without commas. · أدخل اسم مادة بدون فواصل.",
   "subject-exists": "That subject already exists. · هذه المادة موجودة بالفعل.",
+  "subject-missing": "Choose a subject from the list. · اختر مادة من القائمة.",
+  "last-subject":
+    "A class needs at least one subject. Add another subject before you remove this one. · يحتاج الصف إلى مادة واحدة على الأقل، أضف مادة أخرى قبل إزالة هذه.",
   unknown: "Unknown action. · إجراء غير معروف.",
 };
 
@@ -318,43 +324,84 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
       <section className="panel">
         <h2>Subjects for {activeClass.name} · مواد الصف</h2>
         <p className="p-sub">
-          Tick the subjects this class offers. An unticked subject is hidden for this class on the
-          entry form and on the result slip. Marks already in the sheet stay there.
+          These are the subjects this class offers. Remove a subject when this class does not take
+          it. It then disappears from the entry form and the result slip for this class, and its
+          marks stay in the sheet. Add it again when the class needs it.
           <span className="ar inline-ar2" dir="rtl">
-            اختر المواد التي يقدمها هذا الصف. المادة غير المختارة لا تظهر لهذا الصف في استمارة الإدخال ولا في كشف النتيجة، وتبقى العلامات المحفوظة في الجدول.
+            هذه المواد التي يقدمها هذا الصف. أزل المادة إذا لم يكن هذا الصف يدرسها، فتختفي من استمارة الإدخال وكشف النتيجة لهذا الصف، وتبقى علاماتها في الجدول. أضفها مرة أخرى عند الحاجة.
           </span>
         </p>
-        <form method="post" action="/api/teacher/subjects" className="p-form">
-          <input type="hidden" name="action" value="subjects.update" />
-          <input type="hidden" name="sheet" value={activeSheet} />
-          <input type="hidden" name="classKey" value={activeClass.key} />
-          <input type="hidden" name="term" value={activeTerm} />
-          <div className="checks">
-            {config.subjects.map((subject) => (
-              <label className="check" key={subject.key}>
-                <input
-                  type="checkbox"
-                  name="subjects"
-                  value={subject.key}
-                  defaultChecked={activeClass.subjects.includes(subject.key)}
-                />
-                <span>
-                  {subject.name}
-                  {subject.nameAr ? (
-                    <span className="check-ar" dir="rtl">
-                      {subject.nameAr}
-                    </span>
-                  ) : null}
-                </span>
-              </label>
-            ))}
-          </div>
-          <div>
-            <button className="btn btn-primary btn-sm" type="submit">
-              Save subjects · حفظ المواد
-            </button>
-          </div>
-        </form>
+
+        <div className="table-wrap">
+          <table className="p-table">
+            <thead>
+              <tr>
+                <th>Subject · المادة</th>
+                <th>Arabic name · الاسم العربي</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {activeClass.subjects
+                .map((key) => config.subjects.find((subject) => subject.key === key))
+                .filter((subject): subject is NonNullable<typeof subject> => Boolean(subject))
+                .map((subject) => (
+                  <tr key={subject.key}>
+                    <td>{subject.name}</td>
+                    <td>
+                      {subject.nameAr ? (
+                        <span dir="rtl">{subject.nameAr}</span>
+                      ) : (
+                        <span className="muted">—</span>
+                      )}
+                    </td>
+                    <td className="num">
+                      <form method="post" action="/api/teacher/subjects">
+                        <input type="hidden" name="action" value="subject.remove" />
+                        <input type="hidden" name="sheet" value={activeSheet} />
+                        <input type="hidden" name="classKey" value={activeClass.key} />
+                        <input type="hidden" name="term" value={activeTerm} />
+                        <input type="hidden" name="subjectKey" value={subject.key} />
+                        <button className="btn btn-ghost btn-sm btn-danger-ghost" type="submit">
+                          Remove · إزالة
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+
+        {config.subjects.filter((subject) => !activeClass.subjects.includes(subject.key))
+          .length > 0 && (
+          <form method="post" action="/api/teacher/subjects" className="p-form portal-gap">
+            <input type="hidden" name="action" value="subjects.add" />
+            <input type="hidden" name="sheet" value={activeSheet} />
+            <input type="hidden" name="classKey" value={activeClass.key} />
+            <input type="hidden" name="term" value={activeTerm} />
+            <div className="p-row">
+              <div className="p-field">
+                <label htmlFor="addSubject">Add a subject to this class · أضف مادة لهذا الصف</label>
+                <select className="p-select" id="addSubject" name="subjectKey" required defaultValue="">
+                  <option value="">Choose a subject · اختر مادة</option>
+                  {config.subjects
+                    .filter((subject) => !activeClass.subjects.includes(subject.key))
+                    .map((subject) => (
+                      <option key={subject.key} value={subject.key}>
+                        {subject.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+            </div>
+            <div>
+              <button className="btn btn-primary btn-sm" type="submit">
+                Add subject · إضافة
+              </button>
+            </div>
+          </form>
+        )}
 
         <details className="create-panel portal-gap">
           <summary>Create a new subject for this class · إنشاء مادة جديدة لهذا الصف</summary>

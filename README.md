@@ -67,8 +67,8 @@ A bilingual (English / Arabic) student result checker and a protected staff port
 - The term starts on the session's active term.
 - The teacher sees only the classes assigned to them. The admin sees all classes.
 - Enter CA, Exam, times present, and a promotion choice for the next session.
-- **Subjects for the class**: tick or untick the subjects a class offers. An unticked subject is hidden for that class on the entry form and on the slip; its marks stay in the sheet. A teacher can do this only for their own classes; the admin can do it for any class.
-- **Create a subject**: enter an English name (and an optional Arabic name). This adds two columns to the session sheet (`NAME CA`, `NAME Exam`) and turns the subject on for the selected class only.
+- **Subjects for the class**: the page lists the subjects the class offers, each with a **Remove** button. Removing a subject hides it for that class on the entry form and on the slip; its columns and marks stay in the sheet. Use the **Add subject** dropdown to put a removed subject back. A class always keeps at least one subject. A teacher can do this only for their own classes; the admin can do it for any class.
+- **Create a subject**: enter an English name (and an optional Arabic name). This adds two columns to the session sheet (`NAME CA`, `NAME Exam`) and turns the subject on for the selected class only. If the admin deleted the subject earlier, creating it with the same name restores it.
 
 ## How data is stored
 
