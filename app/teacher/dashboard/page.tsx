@@ -38,6 +38,9 @@ function Shell({ name, isAdmin, children }: { name: string; isAdmin: boolean; ch
           <Link className="nav-pill" href="/teacher">
             Enter results · إدخال النتائج
           </Link>
+          <Link className="nav-pill" href="/teacher/status">
+            Entry status · حالة الإدخال
+          </Link>
           {isAdmin && (
             <Link className="nav-pill" href="/admin">
               Admin panel · لوحة الإدارة
