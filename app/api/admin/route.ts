@@ -9,14 +9,17 @@ import {
   createSheet,
   deleteSheet,
   readPortal,
+  readSheet,
   renameSheet,
   saveConfig,
+  updateSheetCells,
 } from "@/lib/bridge";
 import {
   STAGES,
   TERMS,
   ensureSessions,
   normalizeKey,
+  normalizeName,
   nextTermName,
   seedConfig,
   sheetTabName,
@@ -24,7 +27,7 @@ import {
   type PortalConfig,
   type Stage,
 } from "@/lib/portal";
-import { buildLayout } from "@/lib/sheet-layout";
+import { buildLayout, columnLetter } from "@/lib/sheet-layout";
 import { normalizeToken } from "@/lib/sheet";
 
 function back(tab: string, key: "saved" | "error", value: string) {
@@ -69,15 +72,62 @@ export async function POST(request: Request) {
 
       case "class.update": {
         const key = String(form.get("classKey") ?? "");
+        const name = String(form.get("name") ?? "").trim().replace(/\s+/g, " ");
         const stage = String(form.get("stage") ?? "") as Stage;
         const subjects = knownSubjects(form.getAll("subjects"));
         const cls = config.classes.find((c) => c.key === key);
         if (!cls || !STAGES.includes(stage)) return back("classes", "error", "class-missing");
+        if (!name) return back("classes", "error", "class-name");
         if (subjects.length === 0) return back("classes", "error", "no-subjects");
+        const newKey = normalizeKey(name);
+        if (!newKey) return back("classes", "error", "class-name");
+        if (newKey !== cls.key) {
+          if (config.classes.some((c) => c.key === newKey)) {
+            return back("classes", "error", "class-exists");
+          }
+          const tabs = portal.tabs.length > 0 ? portal.tabs : [portal.tab];
+          for (const tab of tabs) {
+            const values = tab === portal.tab ? portal.sheet : (await readSheet(tab, true)).values;
+            const lay = tab === portal.tab ? layout : buildLayout(values[0] ?? []);
+            const classIndex = lay.meta.className;
+            if (classIndex === undefined) continue;
+            const updates: { a1: string; value: string }[] = [];
+            values.slice(1).forEach((row, index) => {
+              if (normalizeName(row[classIndex] ?? "") === cls.key) {
+                updates.push({ a1: `${columnLetter(classIndex)}${index + 2}`, value: name });
+              }
+            });
+            await updateSheetCells(tab, updates);
+          }
+          for (const teacher of config.teachers) {
+            teacher.classes = teacher.classes.map((k) => (k === cls.key ? newKey : k));
+          }
+          for (const [promoKey, value] of Object.entries(config.promotions)) {
+            if (value === cls.key) config.promotions[promoKey] = newKey;
+          }
+          cls.key = newKey;
+        }
+        cls.name = name;
         cls.stage = stage;
         cls.subjects = subjects;
         await saveConfig(config);
         return back("classes", "saved", "class-saved");
+      }
+
+      case "class.delete": {
+        const key = String(form.get("classKey") ?? "");
+        if (!config.classes.some((c) => c.key === key)) {
+          return back("classes", "error", "class-missing");
+        }
+        config.classes = config.classes.filter((c) => c.key !== key);
+        for (const teacher of config.teachers) {
+          teacher.classes = teacher.classes.filter((k) => k !== key);
+        }
+        for (const [promoKey, value] of Object.entries(config.promotions)) {
+          if (value === key) delete config.promotions[promoKey];
+        }
+        await saveConfig(config);
+        return back("classes", "saved", "class-deleted");
       }
 
       case "subject.create": {
@@ -90,14 +140,86 @@ export async function POST(request: Request) {
           return back("classes", "error", "subject-name");
         }
         if (!cls) return back("classes", "error", "subject-class");
-        if (config.subjects.some((s) => s.key === key) || sheetSubjectKeys.has(key)) {
+        const hidden = config.settings.hiddenSubjects ?? [];
+        const wasHidden = hidden.includes(key);
+        const inSheet = sheetSubjectKeys.has(key);
+        if (config.subjects.some((s) => s.key === key) || (inSheet && !wasHidden)) {
           return back("classes", "error", "subject-exists");
         }
-        await appendSheetHeaders(portal.tab, [`${name} CA`, `${name} Exam`]);
+        if (wasHidden) {
+          config.settings = {
+            ...config.settings,
+            hiddenSubjects: hidden.filter((k) => k !== key),
+          };
+        }
+        if (!inSheet) await appendSheetHeaders(portal.tab, [`${name} CA`, `${name} Exam`]);
         config.subjects.push({ key, name, nameAr });
         if (!cls.subjects.includes(key)) cls.subjects.push(key);
         await saveConfig(config);
         return back("classes", "saved", "subject-created");
+      }
+
+      case "subject.update": {
+        const key = String(form.get("subjectKey") ?? "");
+        const name = String(form.get("name") ?? "").trim().replace(/\s+/g, " ");
+        const nameAr = String(form.get("nameAr") ?? "").trim();
+        const subject = config.subjects.find((s) => s.key === key);
+        if (!subject) return back("classes", "error", "subject-missing");
+        const newKey = normalizeKey(name);
+        if (!name || !newKey || /[\r\n,]/.test(name)) {
+          return back("classes", "error", "subject-name");
+        }
+        if (newKey !== subject.key) {
+          if (config.subjects.some((s) => s.key === newKey) || sheetSubjectKeys.has(newKey)) {
+            return back("classes", "error", "subject-exists");
+          }
+        }
+        if (name !== subject.name) {
+          const tabs = portal.tabs.length > 0 ? portal.tabs : [portal.tab];
+          for (const tab of tabs) {
+            const values = tab === portal.tab ? portal.sheet : (await readSheet(tab, true)).values;
+            const lay = tab === portal.tab ? layout : buildLayout(values[0] ?? []);
+            const slot = lay.subjects.find((s) => s.key === subject.key);
+            if (!slot) continue;
+            const updates: { a1: string; value: string }[] = [];
+            if (slot.ca !== undefined) {
+              updates.push({ a1: `${columnLetter(slot.ca)}1`, value: `${name} CA` });
+            }
+            if (slot.exam !== undefined) {
+              updates.push({ a1: `${columnLetter(slot.exam)}1`, value: `${name} Exam` });
+            }
+            if (slot.total !== undefined) {
+              updates.push({ a1: `${columnLetter(slot.total)}1`, value: name });
+            }
+            await updateSheetCells(tab, updates);
+          }
+          if (newKey !== subject.key) {
+            for (const cls of config.classes) {
+              cls.subjects = cls.subjects.map((k) => (k === subject.key ? newKey : k));
+            }
+          }
+          subject.key = newKey;
+          subject.name = name;
+        }
+        subject.nameAr = nameAr;
+        await saveConfig(config);
+        return back("classes", "saved", "subject-saved");
+      }
+
+      case "subject.delete": {
+        const key = String(form.get("subjectKey") ?? "");
+        if (!config.subjects.some((s) => s.key === key)) {
+          return back("classes", "error", "subject-missing");
+        }
+        config.subjects = config.subjects.filter((s) => s.key !== key);
+        for (const cls of config.classes) {
+          cls.subjects = cls.subjects.filter((k) => k !== key);
+        }
+        const hidden = new Set(config.settings.hiddenSubjects ?? []);
+        hidden.add(key);
+        config.settings = { ...config.settings, hiddenSubjects: [...hidden] };
+        await saveConfig(config);
+        return back("classes", "saved", "subject-deleted");
       }
 
       case "teacher.create": {
@@ -394,7 +516,12 @@ export async function POST(request: Request) {
         if (rows.length === 0) return back("session", "error", "session-empty");
 
         await createSheet(tabName, [header, ...rows]);
-        config.settings = { schoolOpened: null, nextTermBegins: null, sheet: tabName };
+        config.settings = {
+          ...config.settings,
+          schoolOpened: null,
+          nextTermBegins: null,
+          sheet: tabName,
+        };
         config.promotions = {};
         config.sessions = [
           ...config.sessions.filter((s) => s.tab !== tabName),
