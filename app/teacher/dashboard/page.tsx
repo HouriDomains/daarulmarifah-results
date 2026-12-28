@@ -41,6 +41,9 @@ function Shell({ name, isAdmin, children }: { name: string; isAdmin: boolean; ch
           <Link className="nav-pill" href="/teacher/status">
             Entry status · حالة الإدخال
           </Link>
+          <Link className="nav-pill" href="/broadsheet">
+            Broadsheet · كشف الصف
+          </Link>
           {isAdmin && (
             <Link className="nav-pill" href="/admin">
               Admin panel · لوحة الإدارة
@@ -315,6 +318,12 @@ export default async function TeacherDashboardPage() {
                           href={teacherHref(view.tab, row.classKey, row.term)}
                         >
                           Enter · إدخال
+                        </Link>{" "}
+                        <Link
+                          className="btn btn-ghost btn-sm"
+                          href={`/broadsheet?${new URLSearchParams({ sheet: view.tab, class: row.classKey, term: row.term }).toString()}`}
+                        >
+                          Broadsheet · كشف الصف
                         </Link>
                       </td>
                     </tr>
