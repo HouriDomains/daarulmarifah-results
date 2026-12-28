@@ -63,6 +63,9 @@ function Shell({ name, isAdmin, children }: { name: string; isAdmin: boolean; ch
           </p>
         </div>
         <nav className="portal-nav">
+          <Link className="nav-pill" href="/teacher/dashboard">
+            Dashboard · لوحة المعلم
+          </Link>
           {isAdmin && (
             <Link className="nav-pill" href="/admin">
               Admin panel · لوحة الإدارة
