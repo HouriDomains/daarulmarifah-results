@@ -45,9 +45,9 @@ export type PortalConfig = {
 
 export { normalizeKey, normalizeName };
 
-/** "2027/2028" → "2027-2028" (Google Sheets tab names cannot hold / \\ ? * [ ] :). */
+/** "2027/2028" → "2027-2028" (Google Sheets tab names cannot hold / \ ? * [ ] :). */
 export function sheetTabName(sessionName: string): string {
-  return sessionName.trim().replace(/[\\/?*\\[\\]:]/g, "-").replace(/\\s+/g, " ");
+  return sessionName.trim().replace(/[\\/?*\[\]:]/g, "-").replace(/\s+/g, " ");
 }
 
 export function termRank(term: string): number {
@@ -79,7 +79,7 @@ export function guessStage(name: string): Stage {
   const value = normalizeName(name);
   if (/^(kg|nursery|nur|pre)/.test(value)) return "Nursery";
   if (/^(primary|pri|pry|basic)/.test(value)) return "Primary";
-  if (/^jss?(?:\\s*\\d|\\s|$)/.test(value)) return "JSS";
+  if (/^jss?(?:\s*\d|\s|$)/.test(value)) return "JSS";
   return "SS";
 }
 
