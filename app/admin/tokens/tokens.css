@@ -1,0 +1,136 @@
+/* ---------- Result tokens page ---------- */
+.tokens-page {
+  max-width: 980px;
+  padding-top: 28px;
+  padding-bottom: 70px;
+}
+
+.tokens-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.tokens-sheet {
+  margin-bottom: 22px;
+}
+
+.tokens-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.tokens-table th,
+.tokens-table td {
+  border: 1px solid var(--line);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.tokens-table thead th {
+  background: #eef3ef;
+  color: var(--deep);
+  font-size: 0.68rem;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.tokens-table tbody tr:nth-child(even) td {
+  background: #faf9f4;
+}
+
+.tokens-table .tk-token {
+  font-family: Consolas, "Courier New", monospace;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tokens-table .tk-name {
+  font-weight: 600;
+}
+
+.tokens-print-head {
+  display: none;
+}
+
+@media print {
+  @page tokens {
+    size: A4 portrait;
+    margin: 10mm 12mm;
+  }
+
+  .tokens-page {
+    max-width: none;
+    padding: 0;
+    page: tokens;
+  }
+
+  .portal-head,
+  .tokens-actions,
+  .no-print {
+    display: none !important;
+  }
+
+  .tokens-print-head {
+    display: block;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid #0b3b2c;
+  }
+
+  .tokens-print-head h2 {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1rem;
+    color: #0b3b2c;
+  }
+
+  .tokens-print-head p {
+    margin: 2px 0 0;
+    font-size: 0.7rem;
+    color: #4a5a52;
+  }
+
+  .tokens-page .panel {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    margin: 0 0 10px;
+    background: transparent;
+    page-break-inside: auto;
+  }
+
+  .tokens-page .panel h2 {
+    font-size: 0.8rem;
+    margin: 0 0 4px;
+  }
+
+  .tokens-table {
+    font-size: 0.62rem;
+  }
+
+  .tokens-table th,
+  .tokens-table td {
+    padding: 2px 5px;
+  }
+
+  .tokens-table thead th {
+    font-size: 0.52rem;
+  }
+
+  .tokens-table thead {
+    display: table-header-group;
+  }
+
+  .tokens-table tr {
+    page-break-inside: avoid;
+  }
+
+  .tokens-table tbody tr:nth-child(even) td {
+    background: transparent;
+  }
+}

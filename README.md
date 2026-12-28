@@ -9,6 +9,7 @@ A bilingual (English / Arabic) student result checker and a protected staff port
 - **Teacher dashboard**: `/teacher/dashboard` — each teacher sees their classes, terms and how many students still need marks.
 - **Result entry status**: `/teacher/status` — lists every class and term with the students who still have empty marks, and a link to fix each one.
 - **Broadsheet**: `/broadsheet` — one printable table for one class and one term: every student, subject totals, total, average and grade.
+- **Result tokens**: `/admin/tokens` — admin page that lists every student result token for printing, with a CSV download.
 
 ## Features
 
@@ -33,6 +34,13 @@ A bilingual (English / Arabic) student result checker and a protected staff port
   - Delete a session. You must confirm first, because this deletes its sheet tab and all its results. The current session cannot be deleted: make another session current first. The only remaining session also cannot be deleted.
 - **Settings**: number of times school opened, the date the next term begins, and the admin password.
   - The admin changes their own password here. Enter the current password, then the new one twice.
+
+### Result tokens (`/admin/tokens`)
+- Admin only. Lists every student result token in the workbook, grouped by session, with student name, admission number and class.
+- A student with several term rows in one session is listed once.
+- **Print list** prints a clean A4 portrait list with the school header.
+- **Download CSV** (`/admin/tokens/csv`) downloads `result-tokens.csv` with the columns Session, Class, Admission No, Student Name, Token. The file starts with a byte-order mark so Excel shows Arabic names correctly.
+- The admin panel nav has a **Tokens · رموز النتائج** link to this page.
 
 ### Teacher dashboard (`/teacher/dashboard`)
 - Lists each session of the workbook, with the teacher's classes and the terms in the sheet.
@@ -115,12 +123,13 @@ The site runs on Vercel (project `daarulmarifah-results`, live at https://daarul
 
 - `app/result` — public result slip and its config overlay.
 - `app/login` — staff login page.
-- `app/admin` — admin panel.
+- `app/admin` — admin panel, and the result token list at `app/admin/tokens` with its CSV download route.
 - `app/teacher` — result entry pages, the teacher dashboard (`app/teacher/dashboard`) and the entry status page (`app/teacher/status`).
 - `app/broadsheet` — printable class broadsheet for one term.
 - `app/api` — login, logout, admin and teacher actions.
 - `lib/portal.ts` — config model, sessions, terms, classes, subjects.
 - `lib/broadsheet.ts` — builds the broadsheet table for one class and term.
+- `lib/tokens.ts` — collects student result tokens from every session sheet and builds the CSV.
 - `lib/bridge.ts` — Apps Script bridge client and read/save helpers.
 - `lib/sheet.ts` — CSV parsing and result lookup.
 - `lib/sheet-layout.ts` — reads the sheet header row and maps columns.
