@@ -83,18 +83,19 @@ export async function POST(request: Request) {
       case "subject.create": {
         const name = String(form.get("name") ?? "").trim().replace(/\s+/g, " ");
         const nameAr = String(form.get("nameAr") ?? "").trim();
+        const classKey = String(form.get("classKey") ?? "").trim();
         const key = normalizeKey(name);
+        const cls = config.classes.find((c) => c.key === classKey);
         if (!name || !key || /[\r\n,]/.test(name)) {
           return back("classes", "error", "subject-name");
         }
+        if (!cls) return back("classes", "error", "subject-class");
         if (config.subjects.some((s) => s.key === key) || sheetSubjectKeys.has(key)) {
           return back("classes", "error", "subject-exists");
         }
         await appendSheetHeaders(portal.tab, [`${name} CA`, `${name} Exam`]);
         config.subjects.push({ key, name, nameAr });
-        for (const cls of config.classes) {
-          if (!cls.subjects.includes(key)) cls.subjects.push(key);
-        }
+        if (!cls.subjects.includes(key)) cls.subjects.push(key);
         await saveConfig(config);
         return back("classes", "saved", "subject-created");
       }
