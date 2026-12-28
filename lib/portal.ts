@@ -20,6 +20,8 @@ export type PortalSettings = {
   nextTermBegins: string | null;
   /** Tab name of the session the result slip and the portals use. Null = the tab in GOOGLE_SHEET_TAB. */
   sheet: string | null;
+  /** Subject keys deleted by the admin. Their sheet columns stay, but they do not show again. */
+  hiddenSubjects?: string[];
 };
 export type SessionDef = {
   /** Sheet tab that holds the session (one tab per session, all terms inside). */
@@ -43,9 +45,9 @@ export type PortalConfig = {
 
 export { normalizeKey, normalizeName };
 
-/** "2027/2028" → "2027-2028" (Google Sheets tab names cannot hold / \ ? * [ ] :). */
+/** "2027/2028" → "2027-2028" (Google Sheets tab names cannot hold / \\ ? * [ ] :). */
 export function sheetTabName(sessionName: string): string {
-  return sessionName.trim().replace(/[\\/?*\[\]:]/g, "-").replace(/\s+/g, " ");
+  return sessionName.trim().replace(/[\\/?*\\[\\]:]/g, "-").replace(/\\s+/g, " ");
 }
 
 export function termRank(term: string): number {
@@ -77,7 +79,7 @@ export function guessStage(name: string): Stage {
   const value = normalizeName(name);
   if (/^(kg|nursery|nur|pre)/.test(value)) return "Nursery";
   if (/^(primary|pri|pry|basic)/.test(value)) return "Primary";
-  if (/^jss?(?:\s*\d|\s|$)/.test(value)) return "JSS";
+  if (/^jss?(?:\\s*\\d|\\s|$)/.test(value)) return "JSS";
   return "SS";
 }
 
@@ -109,6 +111,9 @@ export function parseConfig(rows: string[][]): PortalConfig | null {
       schoolOpened: storedSettings.schoolOpened ?? null,
       nextTermBegins: storedSettings.nextTermBegins ?? null,
       sheet: storedSettings.sheet ?? null,
+      hiddenSubjects: Array.isArray(storedSettings.hiddenSubjects)
+        ? storedSettings.hiddenSubjects.map(String).filter(Boolean)
+        : [],
     },
     subjects: read<SubjectDef[]>("subjects", []),
     classes: read<ClassDef[]>("classes", []),
@@ -186,7 +191,7 @@ export function seedConfig(sheet: string[][]): PortalConfig {
 
   return {
     adminPassword: null,
-    settings: { schoolOpened: null, nextTermBegins: null, sheet: null },
+    settings: { schoolOpened: null, nextTermBegins: null, sheet: null, hiddenSubjects: [] },
     subjects,
     classes,
     teachers: [],
@@ -202,8 +207,10 @@ export function seedConfig(sheet: string[][]): PortalConfig {
  */
 export function mergeSheetSubjects(config: PortalConfig, sheet: string[][]): PortalConfig {
   const layout = buildLayout(sheet[0] ?? []);
+  const hidden = new Set(config.settings.hiddenSubjects ?? []);
   for (const slot of layout.subjects) {
     if (slot.ca === undefined && slot.exam === undefined) continue;
+    if (hidden.has(slot.key)) continue;
     if (config.subjects.some((s) => s.key === slot.key)) continue;
     config.subjects.push({
       key: slot.key,
