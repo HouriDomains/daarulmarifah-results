@@ -24,7 +24,10 @@ export const metadata = {
 const SAVED: Record<string, string> = {
   "class-created": "Class created. · تم إنشاء الصف.",
   "class-saved": "Class saved. · تم حفظ الصف.",
+  "class-deleted": "Class deleted. · تم حذف الصف.",
   "subject-created": "Subject created, two columns were added to the sheet, and it is on for this class. · تم إنشاء المادة وإضافة عمودين في الجدول وتفعيلها لهذا الصف.",
+  "subject-saved": "Subject saved. · تم حفظ المادة.",
+  "subject-deleted": "Subject deleted. · تم حذف المادة.",
   "teacher-created": "Teacher added. · تمت إضافة المعلم.",
   "teacher-saved": "Teacher saved. · تم حفظ بيانات المعلم.",
   "teacher-password-reset":
@@ -49,6 +52,7 @@ const ERRORS: Record<string, string> = {
   "subject-name": "Enter a subject name without commas. · أدخل اسم مادة بدون فواصل.",
   "subject-exists": "That subject already exists. · هذه المادة موجودة بالفعل.",
   "subject-class": "Choose a class for the new subject. · اختر صفاً للمادة الجديدة.",
+  "subject-missing": "That subject was not found. · لم يتم العثور على المادة.",
   "teacher-name": "Enter the teacher name. · أدخل اسم المعلم.",
   "teacher-username":
     "The username needs 3 or more letters, numbers, dots, dashes or underscores. · اسم المستخدم يحتاج 3 أحرف على الأقل.",
@@ -294,7 +298,88 @@ function ClassesTab({
                   </button>
                 </div>
               </div>
+              <div className="p-row">
+                <div className="p-field">
+                  <label htmlFor={`className-${cls.key}`}>
+                    Class name (as written in the sheet) · اسم الصف
+                  </label>
+                  <input
+                    className="p-input"
+                    id={`className-${cls.key}`}
+                    name="name"
+                    defaultValue={cls.name}
+                    required
+                  />
+                </div>
+              </div>
               <SubjectChecks subjects={config.subjects} selected={cls.subjects} />
+            </form>
+            <form method="post" action="/api/admin" className="delete-form">
+              <input type="hidden" name="action" value="class.delete" />
+              <input type="hidden" name="classKey" value={cls.key} />
+              <button className="btn btn-ghost btn-sm btn-danger-ghost" type="submit">
+                Delete class · حذف الصف
+              </button>
+            </form>
+          </article>
+        ))}
+      </section>
+
+      <section className="panel">
+        <h2>Subjects · المواد</h2>
+        <p className="p-sub">
+          Rename a subject or delete it. Renaming also updates the sheet column headers. Deleting
+          hides the subject on every class and on the result slip; its columns and marks stay in
+          the sheet.
+          <span className="ar inline-ar2" dir="rtl">
+            عدّل اسم المادة أو احذفها. التعديل يغيّر عناوين الأعمدة في الجدول، والحذف يخفي المادة من جميع الصفوف وكشوف النتائج مع بقاء الأعمدة والعلامات في الجدول.
+          </span>
+        </p>
+        {config.subjects.length === 0 && (
+          <p className="p-sub">No subjects yet. · لا توجد مواد بعد.</p>
+        )}
+        {config.subjects.map((subject) => (
+          <article className="class-card" key={subject.key}>
+            <form method="post" action="/api/admin" className="p-form">
+              <input type="hidden" name="action" value="subject.update" />
+              <input type="hidden" name="subjectKey" value={subject.key} />
+              <div className="p-row">
+                <div className="p-field">
+                  <label htmlFor={`subjectName-${subject.key}`}>
+                    Subject name (English) · اسم المادة
+                  </label>
+                  <input
+                    className="p-input"
+                    id={`subjectName-${subject.key}`}
+                    name="name"
+                    defaultValue={subject.name}
+                    required
+                  />
+                </div>
+                <div className="p-field">
+                  <label htmlFor={`subjectNameAr-${subject.key}`}>
+                    Arabic name (optional) · الاسم العربي
+                  </label>
+                  <input
+                    className="p-input"
+                    id={`subjectNameAr-${subject.key}`}
+                    name="nameAr"
+                    defaultValue={subject.nameAr}
+                  />
+                </div>
+              </div>
+              <div>
+                <button className="btn btn-primary btn-sm" type="submit">
+                  Save subject · حفظ المادة
+                </button>
+              </div>
+            </form>
+            <form method="post" action="/api/admin" className="delete-form">
+              <input type="hidden" name="action" value="subject.delete" />
+              <input type="hidden" name="subjectKey" value={subject.key} />
+              <button className="btn btn-ghost btn-sm btn-danger-ghost" type="submit">
+                Delete subject · حذف المادة
+              </button>
             </form>
           </article>
         ))}
