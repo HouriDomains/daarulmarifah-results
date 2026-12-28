@@ -20,6 +20,9 @@ export const metadata = {
 
 const SAVED: Record<string, string> = {
   result: "Result saved. · تم حفظ النتيجة.",
+  "subjects-saved": "Subjects saved for this class. · تم حفظ مواد هذا الصف.",
+  "subject-created":
+    "Subject created, two columns were added to the sheet, and it is on for this class. · تم إنشاء المادة وإضافة عمودين في الجدول وتفعيلها لهذا الصف.",
 };
 
 const ERRORS: Record<string, string> = {
@@ -29,6 +32,10 @@ const ERRORS: Record<string, string> = {
   student: "That student is not in this class. · هذا الطالب ليس في هذا الصف.",
   mark: "A mark must be between 0 and 100. · العلامة يجب أن تكون بين 0 و 100.",
   present: "Times present must be between 0 and 366. · عدد مرات الحضور يجب أن يكون بين 0 و 366.",
+  "no-subjects": "Pick at least one subject. · اختر مادة واحدة على الأقل.",
+  "subject-name": "Enter a subject name without commas. · أدخل اسم مادة بدون فواصل.",
+  "subject-exists": "That subject already exists. · هذه المادة موجودة بالفعل.",
+  unknown: "Unknown action. · إجراء غير معروف.",
 };
 
 type Params = {
@@ -303,6 +310,86 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
             جميع الفترات الخاصة بالفصل الدراسي موجودة في ورقة واحدة.
           </span>
         </p>
+      </section>
+
+      <section className="panel">
+        <h2>Subjects for {activeClass.name} · مواد الصف</h2>
+        <p className="p-sub">
+          Tick the subjects this class offers. An unticked subject is hidden for this class on the
+          entry form and on the result slip. Marks already in the sheet stay there.
+          <span className="ar inline-ar2" dir="rtl">
+            اختر المواد التي يقدمها هذا الصف. المادة غير المختارة لا تظهر لهذا الصف في استمارة الإدخال ولا في كشف النتيجة، وتبقى العلامات المحفوظة في الجدول.
+          </span>
+        </p>
+        <form method="post" action="/api/teacher/subjects" className="p-form">
+          <input type="hidden" name="action" value="subjects.update" />
+          <input type="hidden" name="sheet" value={activeSheet} />
+          <input type="hidden" name="classKey" value={activeClass.key} />
+          <input type="hidden" name="term" value={activeTerm} />
+          <div className="checks">
+            {config.subjects.map((subject) => (
+              <label className="check" key={subject.key}>
+                <input
+                  type="checkbox"
+                  name="subjects"
+                  value={subject.key}
+                  defaultChecked={activeClass.subjects.includes(subject.key)}
+                />
+                <span>
+                  {subject.name}
+                  {subject.nameAr ? (
+                    <span className="check-ar" dir="rtl">
+                      {subject.nameAr}
+                    </span>
+                  ) : null}
+                </span>
+              </label>
+            ))}
+          </div>
+          <div>
+            <button className="btn btn-primary btn-sm" type="submit">
+              Save subjects · حفظ المواد
+            </button>
+          </div>
+        </form>
+
+        <details className="create-panel portal-gap">
+          <summary>Create a new subject for this class · إنشاء مادة جديدة لهذا الصف</summary>
+          <form method="post" action="/api/teacher/subjects" className="p-form">
+            <input type="hidden" name="action" value="subject.create" />
+            <input type="hidden" name="sheet" value={activeSheet} />
+            <input type="hidden" name="classKey" value={activeClass.key} />
+            <input type="hidden" name="term" value={activeTerm} />
+            <div className="p-row">
+              <div className="p-field">
+                <label htmlFor="subjectName">Subject name (English) · اسم المادة</label>
+                <input
+                  className="p-input"
+                  id="subjectName"
+                  name="name"
+                  required
+                  placeholder="e.g. Physics"
+                />
+              </div>
+              <div className="p-field">
+                <label htmlFor="subjectNameAr">Arabic name (optional) · الاسم العربي</label>
+                <input className="p-input" id="subjectNameAr" name="nameAr" placeholder="الفيزياء" />
+              </div>
+            </div>
+            <p className="p-sub">
+              This adds two columns to the sheet (&quot;NAME CA&quot; and &quot;NAME Exam&quot;) and
+              turns the subject on for {activeClass.name} only.
+              <span className="ar inline-ar2" dir="rtl">
+                تضيف عمودين في الجدول: أعمال السنة والامتحان، وتفعّل المادة لهذا الصف فقط.
+              </span>
+            </p>
+            <div>
+              <button className="btn btn-primary btn-sm" type="submit">
+                Create subject · إنشاء
+              </button>
+            </div>
+          </form>
+        </details>
       </section>
 
       <section className="panel">
