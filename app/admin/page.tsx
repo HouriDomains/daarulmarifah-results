@@ -131,6 +131,9 @@ function Shell({ active, children }: { active: string; children: React.ReactNode
           <Link className="nav-pill" href="/broadsheet">
             Broadsheet · كشف الصف
           </Link>
+          <Link className="nav-pill" href="/admin/tokens">
+            Tokens · رموز النتائج
+          </Link>
           <form method="post" action="/api/logout">
             <button className="nav-pill nav-out" type="submit">
               Log out · خروج
