@@ -47,6 +47,25 @@ export async function POST(request: Request) {
       return back("saved", "subjects-saved");
     }
 
+    if (action === "subjects.add") {
+      const key = String(form.get("subjectKey") ?? "");
+      if (!config.subjects.some((s) => s.key === key)) return back("error", "subject-missing");
+      if (!cls.subjects.includes(key)) {
+        cls.subjects.push(key);
+        await saveConfig(config);
+      }
+      return back("saved", "subject-added");
+    }
+
+    if (action === "subject.remove") {
+      const key = String(form.get("subjectKey") ?? "");
+      if (!cls.subjects.includes(key)) return back("error", "subject-missing");
+      if (cls.subjects.length <= 1) return back("error", "last-subject");
+      cls.subjects = cls.subjects.filter((subjectKey) => subjectKey !== key);
+      await saveConfig(config);
+      return back("saved", "subject-removed");
+    }
+
     if (action === "subject.create") {
       const name = String(form.get("name") ?? "").trim().replace(/\s+/g, " ");
       const nameAr = String(form.get("nameAr") ?? "").trim();
@@ -56,10 +75,20 @@ export async function POST(request: Request) {
       }
       const layout = buildLayout(portal.sheet[0] ?? []);
       const sheetSubjectKeys = new Set(layout.subjects.map((s) => s.key));
-      if (config.subjects.some((s) => s.key === key) || sheetSubjectKeys.has(key)) {
+      const hidden = config.settings.hiddenSubjects ?? [];
+      const wasHidden = hidden.includes(key);
+      if (config.subjects.some((s) => s.key === key) || (sheetSubjectKeys.has(key) && !wasHidden)) {
         return back("error", "subject-exists");
       }
-      await appendSheetHeaders(portal.tab, [`${name} CA`, `${name} Exam`]);
+      if (wasHidden) {
+        config.settings = {
+          ...config.settings,
+          hiddenSubjects: hidden.filter((subjectKey) => subjectKey !== key),
+        };
+      }
+      if (!sheetSubjectKeys.has(key)) {
+        await appendSheetHeaders(portal.tab, [`${name} CA`, `${name} Exam`]);
+      }
       config.subjects.push({ key, name, nameAr });
       if (!cls.subjects.includes(key)) cls.subjects.push(key);
       await saveConfig(config);
