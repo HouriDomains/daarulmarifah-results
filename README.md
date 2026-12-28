@@ -8,6 +8,7 @@ A bilingual (English / Arabic) student result checker and a protected staff port
 - **Result entry**: `/teacher` — admin and teachers enter marks.
 - **Teacher dashboard**: `/teacher/dashboard` — each teacher sees their classes, terms and how many students still need marks.
 - **Result entry status**: `/teacher/status` — lists every class and term with the students who still have empty marks, and a link to fix each one.
+- **Broadsheet**: `/broadsheet` — one printable table for one class and one term: every student, subject totals, total, average and grade.
 
 ## Features
 
@@ -37,7 +38,7 @@ A bilingual (English / Arabic) student result checker and a protected staff port
 - Lists each session of the workbook, with the teacher's classes and the terms in the sheet.
 - For each class and term it shows: students, students with all offered subjects filled, and students who still need marks.
 - A student needs marks when at least one offered subject for that class has no CA and no exam yet.
-- Each row links to result entry for that session, class and term.
+- Each row links to result entry for that session, class and term, and to the broadsheet for that class and term.
 - The admin sees all classes; a teacher sees only their classes.
 
 ### Result entry status (`/teacher/status`)
@@ -45,6 +46,13 @@ A bilingual (English / Arabic) student result checker and a protected staff port
 - For each class and term it shows the students who still have at least one offered subject with no CA and no exam. Complete class and term show "All marks are complete".
 - Each student has a **Fix** link that opens result entry for that session, class, term and student.
 - The admin sees all classes; a teacher sees only their classes.
+
+### Broadsheet (`/broadsheet`)
+- Staff page (admin and teachers). Choose the session, class and term; it starts on the current session, your first class and the session's active term.
+- One table lists every student of that class and term: name, admission number, each class subject total, total score, average and grade.
+- Subject totals use the same rules as the result slip: CA + Exam, out of 100, and an empty subject shows a dash. The average is the mean of the subjects that have marks.
+- Unticked class subjects are left out of the table. A teacher sees only their own classes.
+- Prints on A4 landscape, with the school header, class, term and session.
 
 ### Result entry (`/teacher`)
 - Flow: session → class → term → student → marks.
@@ -109,8 +117,10 @@ The site runs on Vercel (project `daarulmarifah-results`, live at https://daarul
 - `app/login` — staff login page.
 - `app/admin` — admin panel.
 - `app/teacher` — result entry pages, the teacher dashboard (`app/teacher/dashboard`) and the entry status page (`app/teacher/status`).
+- `app/broadsheet` — printable class broadsheet for one term.
 - `app/api` — login, logout, admin and teacher actions.
 - `lib/portal.ts` — config model, sessions, terms, classes, subjects.
+- `lib/broadsheet.ts` — builds the broadsheet table for one class and term.
 - `lib/bridge.ts` — Apps Script bridge client and read/save helpers.
 - `lib/sheet.ts` — CSV parsing and result lookup.
 - `lib/sheet-layout.ts` — reads the sheet header row and maps columns.
