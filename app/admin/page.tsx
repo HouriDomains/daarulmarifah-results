@@ -24,7 +24,7 @@ export const metadata = {
 const SAVED: Record<string, string> = {
   "class-created": "Class created. · تم إنشاء الصف.",
   "class-saved": "Class saved. · تم حفظ الصف.",
-  "subject-created": "Subject created and two columns were added to the sheet. · تم إنشاء المادة وإضافة عمودين في الجدول.",
+  "subject-created": "Subject created, two columns were added to the sheet, and it is on for this class. · تم إنشاء المادة وإضافة عمودين في الجدول وتفعيلها لهذا الصف.",
   "teacher-created": "Teacher added. · تمت إضافة المعلم.",
   "teacher-saved": "Teacher saved. · تم حفظ بيانات المعلم.",
   "teacher-password-reset":
@@ -48,6 +48,7 @@ const ERRORS: Record<string, string> = {
   "class-missing": "That class was not found. · لم يتم العثور على الصف.",
   "subject-name": "Enter a subject name without commas. · أدخل اسم مادة بدون فواصل.",
   "subject-exists": "That subject already exists. · هذه المادة موجودة بالفعل.",
+  "subject-class": "Choose a class for the new subject. · اختر صفاً للمادة الجديدة.",
   "teacher-name": "Enter the teacher name. · أدخل اسم المعلم.",
   "teacher-username":
     "The username needs 3 or more letters, numbers, dots, dashes or underscores. · اسم المستخدم يحتاج 3 أحرف على الأقل.",
@@ -338,12 +339,24 @@ function ClassesTab({
               <label>Arabic name (optional) · الاسم العربي</label>
               <input className="p-input" name="nameAr" placeholder="الفيزياء" />
             </div>
+            <div className="p-field">
+              <label htmlFor="subjectClass">Class · الصف</label>
+              <select className="p-select" id="subjectClass" name="classKey" required defaultValue="">
+                <option value="">Choose a class · اختر الصف</option>
+                {ordered.map((cls) => (
+                  <option key={cls.key} value={cls.key}>
+                    {cls.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
           <p className="p-sub">
             A new subject adds two columns to the school sheet: &quot;NAME CA&quot; and
-            &quot;NAME Exam&quot;. Then tick it for the classes that offer it.
+            &quot;NAME Exam&quot;. It turns on only for the class you choose. Tick or untick it
+            later in that class&apos;s subject list.
             <span className="ar inline-ar2" dir="rtl">
-              إضافة مادة جديدة تضيف عمودين في الجدول: أعمال السنة والامتحان.
+              إضافة مادة جديدة تضيف عمودين في الجدول: أعمال السنة والامتحان، وتُفعّل للصف الذي تختاره فقط. يمكنك تحديدها أو إلغاؤها لاحقاً من قائمة مواد الصف.
             </span>
           </p>
           <div>
