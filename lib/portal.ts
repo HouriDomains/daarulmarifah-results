@@ -195,6 +195,28 @@ export function seedConfig(sheet: string[][]): PortalConfig {
   };
 }
 
+/**
+ * Adds subjects that exist in the sheet but are missing from the config.
+ * Each new subject also joins the classes that list all subjects, so it shows
+ * on the teacher form and in the admin panels without extra setup.
+ */
+export function mergeSheetSubjects(config: PortalConfig, sheet: string[][]): PortalConfig {
+  const layout = buildLayout(sheet[0] ?? []);
+  for (const slot of layout.subjects) {
+    if (slot.ca === undefined && slot.exam === undefined) continue;
+    if (config.subjects.some((s) => s.key === slot.key)) continue;
+    config.subjects.push({
+      key: slot.key,
+      name: slot.subject,
+      nameAr: arabicSubject(slot.subject) ?? "",
+    });
+    for (const cls of config.classes) {
+      if (!cls.subjects.includes(slot.key)) cls.subjects.push(slot.key);
+    }
+  }
+  return config;
+}
+
 export function findClass(config: PortalConfig, className: string): ClassDef | null {
   const key = normalizeName(className);
   return config.classes.find((c) => c.key === key) ?? null;

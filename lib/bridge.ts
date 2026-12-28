@@ -1,4 +1,4 @@
-import { parseConfig, serializeConfig, type PortalConfig } from "./portal";
+import { mergeSheetSubjects, parseConfig, serializeConfig, type PortalConfig } from "./portal";
 
 /**
  * The staff portal saves into the school spreadsheet through a small Apps Script
@@ -96,6 +96,7 @@ export async function readPortal(
   const config = await readConfig(fresh);
   const wanted = sheet ?? config?.settings.sheet ?? "";
   const { values, tab, tabs } = await readSheet(wanted, fresh);
+  if (config) mergeSheetSubjects(config, values);
   return { config, sheet: values, tab, tabs };
 }
 

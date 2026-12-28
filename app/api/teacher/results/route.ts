@@ -7,7 +7,7 @@ import {
   saveConfig,
   updateSheetCells,
 } from "@/lib/bridge";
-import { normalizeName } from "@/lib/portal";
+import { mergeSheetSubjects, normalizeName } from "@/lib/portal";
 import { buildLayout, columnLetter } from "@/lib/sheet-layout";
 
 /** "" → null (clear), a number 0..100, or "invalid". */
@@ -54,6 +54,7 @@ export async function POST(request: Request) {
     const wantedSheet = sheet || config.settings.sheet || "";
     const { values, tab } = await readSheet(wantedSheet, true);
     if (wantedSheet && tab !== wantedSheet) return back("error", "student");
+    if (config) mergeSheetSubjects(config, values);
 
     const layout = buildLayout(values[0] ?? []);
     const sheetRow = values[row - 1];

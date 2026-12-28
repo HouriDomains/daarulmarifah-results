@@ -18,7 +18,7 @@ A bilingual (English / Arabic) student result checker and a protected staff port
 - The public slip reads the sheet directly, so it works even when the portal bridge is offline.
 
 ### Admin panel (`/admin`)
-- **Classes & subjects**: create classes, set the stage (SS, JSS, Primary, Nursery), pick the subjects each class shows. Create a subject; this adds two columns (`NAME CA`, `NAME Exam`) to the sheet.
+- **Classes & subjects**: create classes, set the stage (SS, JSS, Primary, Nursery), pick the subjects each class shows. Create a subject; this adds two columns (`NAME CA`, `NAME Exam`) to the sheet. A subject that exists in the sheet but is missing from the portal config is added automatically.
 - **Teachers**: add, edit and remove teachers. Set their username, password and classes. Reset a teacher's password at any time (enter the new password twice).
 - **Session**:
   - Every session is one sheet tab named after the session, and holds three terms: First Term, Second Term, Third Term.

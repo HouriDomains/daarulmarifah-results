@@ -3,11 +3,12 @@ import ResultSlip from "@/app/result-slip";
 import { readConfig } from "@/lib/bridge";
 import {
   findClass,
+  mergeSheetSubjects,
   stageLabel,
   visibleKeysForClass,
   type PortalConfig,
 } from "@/lib/portal";
-import { fetchResultSheetCsv, findResultByToken, type StudentResult } from "@/lib/sheet";
+import { fetchResultSheetCsv, findResultByToken, parseCsv, type StudentResult } from "@/lib/sheet";
 import PrintControls from "./print-controls";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,16 @@ export default async function ResultPage({
       }
 
       const { csv } = await fetchResultSheetCsv(config?.settings.sheet ?? null);
+
+      // Pick up subjects that exist in the sheet but are missing from the config.
+      if (config) {
+        try {
+          const table = parseCsv(csv);
+          if (table.length > 0) mergeSheetSubjects(config, [table[0]]);
+        } catch {
+          // The CSV is not parseable; the config stays as it is.
+        }
+      }
 
       const cfg = config;
       const sessionDef = cfg
