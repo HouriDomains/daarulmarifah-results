@@ -55,7 +55,7 @@ export async function POST(request: Request) {
       (t) => t.username.toLowerCase() === username.toLowerCase()
     );
     if (teacher && verifyPassword(password, teacher.password)) {
-      const res = redirectTo("/teacher");
+      const res = redirectTo("/teacher/dashboard");
       res.cookies.set(
         SESSION_COOKIE,
         createSessionToken({
