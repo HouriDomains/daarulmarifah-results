@@ -6,6 +6,7 @@ A bilingual (English / Arabic) student result checker and a protected staff port
 - **Hidden staff login**: `/login` — the admin and teachers log in here.
 - **Admin panel**: `/admin` — classes, subjects, teachers, sessions, school settings.
 - **Result entry**: `/teacher` — admin and teachers enter marks.
+- **Teacher dashboard**: `/teacher/dashboard` — each teacher sees their classes, terms and how many students still need marks.
 
 ## Features
 
@@ -29,6 +30,13 @@ A bilingual (English / Arabic) student result checker and a protected staff port
   - Delete a session. You must confirm first, because this deletes its sheet tab and all its results. The current session cannot be deleted: make another session current first. The only remaining session also cannot be deleted.
 - **Settings**: number of times school opened, the date the next term begins, and the admin password.
   - The admin changes their own password here. Enter the current password, then the new one twice.
+
+### Teacher dashboard (`/teacher/dashboard`)
+- Lists each session of the workbook, with the teacher's classes and the terms in the sheet.
+- For each class and term it shows: students, students with all offered subjects filled, and students who still need marks.
+- A student needs marks when at least one offered subject for that class has no CA and no exam yet.
+- Each row links to result entry for that session, class and term.
+- The admin sees all classes; a teacher sees only their classes.
 
 ### Result entry (`/teacher`)
 - Flow: session → class → term → student → marks.
@@ -90,7 +98,7 @@ The site runs on Vercel (project `daarulmarifah-results`, live at https://daarul
 - `app/result` — public result slip and its config overlay.
 - `app/login` — staff login page.
 - `app/admin` — admin panel.
-- `app/teacher` — result entry pages.
+- `app/teacher` — result entry pages and the teacher dashboard (`app/teacher/dashboard`).
 - `app/api` — login, logout, admin and teacher actions.
 - `lib/portal.ts` — config model, sessions, terms, classes, subjects.
 - `lib/bridge.ts` — Apps Script bridge client and read/save helpers.
