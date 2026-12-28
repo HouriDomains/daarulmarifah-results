@@ -92,6 +92,9 @@ export async function POST(request: Request) {
         }
         await appendSheetHeaders(portal.tab, [`${name} CA`, `${name} Exam`]);
         config.subjects.push({ key, name, nameAr });
+        for (const cls of config.classes) {
+          if (!cls.subjects.includes(key)) cls.subjects.push(key);
+        }
         await saveConfig(config);
         return back("classes", "saved", "subject-created");
       }
