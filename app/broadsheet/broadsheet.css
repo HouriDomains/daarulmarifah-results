@@ -1,0 +1,283 @@
+/* ---------- Broadsheet ---------- */
+.broadsheet-page {
+  max-width: 1280px;
+  padding-top: 28px;
+  padding-bottom: 70px;
+}
+
+.broadsheet {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 26px 28px 22px;
+  box-shadow: 0 22px 48px rgba(8, 32, 24, 0.14);
+  overflow-x: auto;
+}
+
+.broadsheet-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--deep);
+}
+
+.broadsheet-titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.broadsheet-titles h2 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.05rem;
+  color: var(--deep);
+  letter-spacing: 0.5px;
+}
+
+.broadsheet-ar-name {
+  margin: 0 0 2px;
+  color: var(--deep-2);
+  font-size: 0.98rem;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.broadsheet-address {
+  margin: 2px 0 0;
+  font-size: 0.66rem;
+  color: var(--ink-soft);
+}
+
+.broadsheet-kind {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--deep-2);
+}
+
+.broadsheet-meta {
+  display: grid;
+  gap: 3px;
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+  text-align: right;
+}
+
+.broadsheet-meta strong {
+  display: block;
+  color: var(--ink);
+  font-size: 0.86rem;
+}
+
+.broadsheet-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+  font-size: 0.68rem;
+}
+
+.broadsheet-table th,
+.broadsheet-table td {
+  border: 1px solid var(--line);
+  padding: 4px 5px;
+  vertical-align: middle;
+}
+
+.broadsheet-table thead th {
+  background: #eef3ef;
+  color: var(--deep);
+  font-size: 0.58rem;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.b-subj-en {
+  display: block;
+}
+
+.b-subj-ar {
+  display: block;
+  font-size: 0.8em;
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.3;
+  margin-top: 1px;
+}
+
+.b-th-ar {
+  display: inline;
+  font-size: 0.8em;
+  margin-left: 3px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.broadsheet-table td.num,
+.broadsheet-table th.num {
+  text-align: center;
+}
+
+.broadsheet-table .b-student {
+  text-align: left;
+  min-width: 130px;
+  white-space: nowrap;
+}
+
+.b-name {
+  display: block;
+  font-weight: 600;
+}
+
+.b-adm {
+  display: block;
+  font-size: 0.85em;
+}
+
+.b-total {
+  font-weight: 700;
+}
+
+.b-average {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.broadsheet-table tbody tr:nth-child(even) td {
+  background: #faf9f4;
+}
+
+.broadsheet-foot {
+  margin: 10px 0 0;
+  font-size: 0.62rem;
+  color: var(--ink-soft);
+  line-height: 1.6;
+}
+
+.broadsheet-foot-ar {
+  margin-top: 2px;
+  font-size: 0.74rem;
+}
+
+@media screen and (max-width: 1000px) {
+  .broadsheet-page {
+    padding-top: 20px;
+    padding-bottom: 48px;
+  }
+}
+
+/* ---------- Print: A4 landscape ---------- */
+@media print {
+  @page broadsheet {
+    size: A4 landscape;
+    margin: 7mm 8mm;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .broadsheet-page {
+    max-width: none;
+    padding: 0;
+  }
+
+  .broadsheet {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    border-radius: 0;
+    overflow: visible;
+    page: broadsheet;
+  }
+
+  .broadsheet-head {
+    gap: 10px;
+    padding-bottom: 5px;
+  }
+
+  .broadsheet .slip-logo {
+    width: 46px;
+    height: 46px;
+  }
+
+  .broadsheet-titles h2 {
+    font-size: 0.85rem;
+  }
+
+  .broadsheet-ar-name {
+    font-size: 0.78rem;
+    line-height: 1.4;
+    margin-bottom: 0;
+  }
+
+  .broadsheet-address {
+    font-size: 0.5rem;
+  }
+
+  .broadsheet-kind {
+    font-size: 0.66rem;
+    margin-top: 2px;
+  }
+
+  .broadsheet-meta {
+    font-size: 0.58rem;
+    gap: 1px;
+  }
+
+  .broadsheet-meta strong {
+    font-size: 0.7rem;
+  }
+
+  .broadsheet-table {
+    margin-top: 6px;
+    font-size: 0.5rem;
+  }
+
+  .broadsheet-table th,
+  .broadsheet-table td {
+    padding: 2px 2.5px;
+  }
+
+  .broadsheet-table thead th {
+    font-size: 0.44rem;
+    letter-spacing: 0;
+  }
+
+  .broadsheet-table thead {
+    display: table-header-group;
+  }
+
+  .broadsheet-table tr {
+    page-break-inside: avoid;
+  }
+
+  .broadsheet-table .b-student {
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .broadsheet-table tbody tr:nth-child(even) td {
+    background: transparent;
+  }
+
+  .broadsheet .grade-pill {
+    min-width: 0;
+    padding: 0 3px;
+    font-size: 0.44rem;
+  }
+
+  .broadsheet-foot {
+    font-size: 0.5rem;
+    margin-top: 5px;
+  }
+
+  .broadsheet-foot-ar {
+    font-size: 0.6rem;
+  }
+
+  .broadsheet .signatures {
+    margin-top: 14px;
+    font-size: 0.58rem;
+  }
+}
